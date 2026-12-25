@@ -6,7 +6,7 @@
 
 - **纯 Go 实现**：解析、记录处理和栅格回放逻辑均由 Go 编写，不依赖 C/C++ 代码、cgo 或本地动态库。
 - **WMF 记录解析**：读取 WMF 文件头并解析支持的图形、文本、对象、状态和位图记录。
-- **图形回放**：提供可扩展的绘制设备接口，以及内置的软件栅格设备。
+- **图形回放**：提供内置的软件栅格设备和嵌入式位图提取能力。
 - **文本与位图处理**：支持常见字符集文本解码及嵌入式 DIB 位图解码。
 - **跨平台**：无需平台专属原生组件，可在 Go 支持的平台上构建。
 
@@ -76,7 +76,7 @@ if img != nil {
 
 - **Pure Go implementation**: Parsing, record processing, and raster playback are implemented in Go, without C/C++, cgo, or native shared libraries.
 - **WMF record parsing**: Reads WMF headers and parses supported graphics, text, object, state, and bitmap records.
-- **Graphic playback**: Provides an extensible device interface and a built-in software raster device.
+- **Graphic playback**: Provides a built-in software raster device and embedded bitmap extraction.
 - **Text and bitmap support**: Supports common text encodings and embedded DIB bitmap decoding.
 - **Cross-platform**: Builds on Go-supported platforms without platform-specific native components.
 
