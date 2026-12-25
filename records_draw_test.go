@@ -67,7 +67,7 @@ func recU32(fn uint16, u32 uint32, params ...int16) []byte {
 	return b.Bytes()
 }
 
-func TestSVGDrawingRecords(t *testing.T) {
+func TestDrawingRecordsRasterPlayback(t *testing.T) {
 	records := [][]byte{
 		rec(META_SETWINDOWEXT, 200, 200),
 		rec(META_SETWINDOWORG, 0, 0),
