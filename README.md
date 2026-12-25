@@ -10,10 +10,6 @@
 - **文本与位图处理**：支持常见字符集文本解码及嵌入式 DIB 位图解码。
 - **跨平台**：无需平台专属原生组件，可在 Go 支持的平台上构建。
 
-> **关于 SVG 转换的说明**
->
-> 当前模块已提供独立的 SVG 矢量后端：`RenderToSVG(data, maxW, maxH)` 将 WMF 回放为 SVG 字节，不再依赖宿主项目的 `penpilot/render`。同时提供 `PlayOnDevice` 和 `RenderDevice` 接口，可将 WMF 回放到调用方实现的绘图设备；现有 `render.Device` 只要满足该接口即可直接适配。
-
 ## 安装
 
 ```bash
@@ -130,10 +126,6 @@ func main() {
 - **Raster image output**: Includes a software raster device that replays WMF content into a standard Go `image.Image`.
 - **Text and bitmap support**: Supports common text encodings and embedded DIB bitmap decoding.
 - **Cross-platform**: Builds on Go-supported platforms without platform-specific native components.
-
-> **SVG conversion status**
->
-> The module now includes a standalone SVG vector backend. `RenderToSVG(data, maxW, maxH)` replays WMF content to SVG bytes without importing the host application's `penpilot/render` package. `PlayOnDevice` and the `RenderDevice` interface are also available for replay into a caller-provided drawing device; an existing `render.Device` can be adapted directly when it satisfies this interface.
 
 ### Installation
 
