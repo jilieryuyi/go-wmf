@@ -4,7 +4,7 @@ import (
 	"io"
 )
 
-// Svg converts WMF playback to SVG via the render package (render.SVGDevice).
+// Svg converts WMF playback to SVG using the module's standalone SVG backend.
 // It keeps the historical NewSvg(writer) API while delegating drawing to RenderBackend.
 type Svg struct {
 	backend *RenderBackend
