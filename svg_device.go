@@ -9,7 +9,6 @@ import (
     "image/png"
     "math"
     "strings"
-    "encoding/xml"
 )
 
 // SVGDevice is a dependency-free SVG implementation of RenderDevice.
