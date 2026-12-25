@@ -1,16 +1,18 @@
 # go-wmf
 
-**go-wmf** 是一个使用 Go 语言原生实现的 Windows Metafile（WMF）解析引擎，支持标准 WMF 与 Placeable WMF 文件。
+**go-wmf** 是一个使用 Go 语言实现的 Windows Metafile（WMF）解析与回放引擎，支持标准 WMF 和 Placeable WMF 文件。
 
 ## 特性
 
-- **纯 Go 实现**：解析、记录处理和栅格回放逻辑均由 Go 编写，不依赖 C/C++ 代码、cgo 或本地动态库。
+- **纯 Go 实现**：WMF 文件头、记录解析、图形处理和栅格回放均由 Go 实现，不依赖 cgo、C/C++ 代码或本地动态库。
 - **WMF 记录解析**：读取 WMF 文件头并解析支持的图形、文本、对象、状态和位图记录。
-- **图形回放**：提供内置的软件栅格设备和嵌入式位图提取能力。
+- **栅格图像输出**：内置软件栅格设备，可将 WMF 回放为标准 Go `image.Image`。
 - **文本与位图处理**：支持常见字符集文本解码及嵌入式 DIB 位图解码。
 - **跨平台**：无需平台专属原生组件，可在 Go 支持的平台上构建。
 
-本项目的 WMF 解析与回放引擎由 Go 实现。当前字符集转换和 BMP/DIB 辅助处理使用纯 Go 的 Go modules；不使用 cgo 或原生 C/C++ 依赖。
+> **关于 SVG 转换的说明**
+>
+> 原有 WMF 渲染适配层曾通过宿主项目的 `penpilot/render` 设备输出 SVG，但该适配层尚未迁入当前独立的 `go-wmf` 模块。因此，当前版本没有可直接调用的 `wmf.RenderToSVG` API；请使用下方的栅格输出示例。SVG 后端独立化后会再补充对应 API 和示例。这里不把尚未集成的 SVG 功能描述为当前模块已支持的能力。
 
 ## 安装
 
@@ -18,7 +20,7 @@
 go get github.com/jilieryuyi/go-wmf
 ```
 
-## 快速开始
+## 解析 WMF
 
 ```go
 package main
@@ -27,7 +29,7 @@ import (
     "fmt"
     "os"
 
-    "github.com/jilieryuyi/go-wmf"
+    wmf "github.com/jilieryuyi/go-wmf"
 )
 
 func main() {
@@ -45,15 +47,38 @@ func main() {
 }
 ```
 
-## 栅格回放
+## 转换为栅格图像
 
 ```go
-img, err := wmf.RenderToImage(data, 1024, 1024)
-if err != nil {
-    panic(err)
-}
-if img != nil {
-    // img 是标准库 image.Image，可交给 image/png 等包编码。
+package main
+
+import (
+    "image/png"
+    "os"
+
+    wmf "github.com/jilieryuyi/go-wmf"
+)
+
+func main() {
+    data, err := os.ReadFile("sample.wmf")
+    if err != nil {
+        panic(err)
+    }
+
+    img, err := wmf.RenderToImage(data, 1024, 1024)
+    if err != nil {
+        panic(err)
+    }
+
+    out, err := os.Create("output.png")
+    if err != nil {
+        panic(err)
+    }
+    defer out.Close()
+
+    if err := png.Encode(out, img); err != nil {
+        panic(err)
+    }
 }
 ```
 
@@ -70,17 +95,19 @@ if img != nil {
 
 ## English
 
-**go-wmf** is a native Go implementation of a Windows Metafile (WMF) parsing engine. It supports standard WMF and Placeable WMF files.
+**go-wmf** is a Go implementation of a Windows Metafile (WMF) parsing and playback engine. It supports standard WMF and Placeable WMF files.
 
 ### Features
 
-- **Pure Go implementation**: Parsing, record processing, and raster playback are implemented in Go, without C/C++, cgo, or native shared libraries.
+- **Pure Go implementation**: WMF headers, record parsing, drawing operations, and raster playback are implemented in Go, without cgo, C/C++, or native shared libraries.
 - **WMF record parsing**: Reads WMF headers and parses supported graphics, text, object, state, and bitmap records.
-- **Graphic playback**: Provides a built-in software raster device and embedded bitmap extraction.
+- **Raster image output**: Includes a software raster device that replays WMF content into a standard Go `image.Image`.
 - **Text and bitmap support**: Supports common text encodings and embedded DIB bitmap decoding.
 - **Cross-platform**: Builds on Go-supported platforms without platform-specific native components.
 
-The WMF parsing and playback engine is implemented in Go. Character-set conversion and BMP/DIB helpers currently use pure-Go Go modules; no cgo or native C/C++ dependencies are used.
+> **SVG conversion status**
+>
+> The previous WMF rendering adapter used the host application's `penpilot/render` device to produce SVG. That adapter has not yet been migrated into the standalone `go-wmf` module. Consequently, the current module does not expose a directly callable `wmf.RenderToSVG` API; use the raster-output example below for now. An SVG backend and its example will be added after the adapter is made independent. This README does not claim SVG support that is not currently integrated into this module.
 
 ### Installation
 
@@ -88,7 +115,7 @@ The WMF parsing and playback engine is implemented in Go. Character-set conversi
 go get github.com/jilieryuyi/go-wmf
 ```
 
-### Quick start
+### Parse a WMF file
 
 ```go
 package main
@@ -97,7 +124,7 @@ import (
     "fmt"
     "os"
 
-    "github.com/jilieryuyi/go-wmf"
+    wmf "github.com/jilieryuyi/go-wmf"
 )
 
 func main() {
@@ -115,10 +142,45 @@ func main() {
 }
 ```
 
+### Convert to a raster image
+
+```go
+package main
+
+import (
+    "image/png"
+    "os"
+
+    wmf "github.com/jilieryuyi/go-wmf"
+)
+
+func main() {
+    data, err := os.ReadFile("sample.wmf")
+    if err != nil {
+        panic(err)
+    }
+
+    img, err := wmf.RenderToImage(data, 1024, 1024)
+    if err != nil {
+        panic(err)
+    }
+
+    out, err := os.Create("output.png")
+    if err != nil {
+        panic(err)
+    }
+    defer out.Close()
+
+    if err := png.Encode(out, img); err != nil {
+        panic(err)
+    }
+}
+```
+
 ### Supported areas
 
 - Standard WMF and Placeable WMF headers
-- Common drawing records, including lines, polylines, polygons, rectangles, ellipses, arcs, chords, pies, and pixels
+- Common drawing records, including lines, polylines, polygons, rectangles, rounded rectangles, ellipses, arcs, chords, pies, and pixels
 - Common drawing states, pen, brush, and font objects
 - Text records and common character-set conversions
 - PATBLT, DIBSTRETCHBLT, DIBBITBLT, and embedded DIB bitmaps
