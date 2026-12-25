@@ -42,11 +42,22 @@ func (d *SVGDevice) LineTo(x,y float64) { fmt.Fprintf(&d.path,"L%g %g ",x,y) }
 func (d *SVGDevice) CurveTo(x1,y1,x2,y2,x3,y3 float64) { fmt.Fprintf(&d.path,"C%g %g %g %g %g %g ",x1,y1,x2,y2,x3,y3) }
 func (d *SVGDevice) ClosePath() { d.path.WriteString("Z ") }
 func (d *SVGDevice) Rect(x,y,w,h float64) { fmt.Fprintf(&d.path,"M%g %g h%g v%g h%g Z ",x,y,w,h,-w) }
-func (d *SVGDevice) style(fill,stroke bool, evenOdd bool) string {
-    s:=""
-    if fill { fmt.Fprintf(&s," fill=\"%s\" fill-rule=\"%s\"",hex(d.fill),map[bool]string{true:"evenodd",false:"nonzero"}[evenOdd]) } else { s += " fill=\"none\"" }
-    if stroke { fmt.Fprintf(&s," stroke=\"%s\" stroke-width=\"%g\"",hex(d.stroke),d.lineWidth); caps:=[]string{"butt","round","square"}; joins:=[]string{"miter","round","bevel"}; if d.lineCap>=0&&d.lineCap<len(caps) {fmt.Fprintf(&s," stroke-linecap=\"%s\"",caps[d.lineCap])}; if d.lineJoin>=0&&d.lineJoin<len(joins) {fmt.Fprintf(&s," stroke-linejoin=\"%s\"",joins[d.lineJoin])}; if len(d.dash)>0 {fmt.Fprintf(&s," stroke-dasharray=\"%s\"",nums(d.dash))} }
-    return s
+func (d *SVGDevice) style(fill, stroke bool, evenOdd bool) string {
+    var s strings.Builder
+    if fill {
+        fmt.Fprintf(&s, " fill=\"%s\" fill-rule=\"%s\"", hex(d.fill), map[bool]string{true: "evenodd", false: "nonzero"}[evenOdd])
+    } else {
+        s.WriteString(" fill=\"none\"")
+    }
+    if stroke {
+        fmt.Fprintf(&s, " stroke=\"%s\" stroke-width=\"%g\"", hex(d.stroke), d.lineWidth)
+        caps := []string{"butt", "round", "square"}
+        joins := []string{"miter", "round", "bevel"}
+        if d.lineCap >= 0 && d.lineCap < len(caps) { fmt.Fprintf(&s, " stroke-linecap=\"%s\"", caps[d.lineCap]) }
+        if d.lineJoin >= 0 && d.lineJoin < len(joins) { fmt.Fprintf(&s, " stroke-linejoin=\"%s\"", joins[d.lineJoin]) }
+        if len(d.dash) > 0 { fmt.Fprintf(&s, " stroke-dasharray=\"%s\"", nums(d.dash)) }
+    }
+    return s.String()
 }
 func (d *SVGDevice) emit(fill,stroke,eo bool) { p:=strings.TrimSpace(d.path.String()); if p!="" {fmt.Fprintf(&d.elements,"<path d=\"%s\"%s transform=\"%s\"/>",p,d.style(fill,stroke,eo),strings.TrimSpace(d.transform))}; d.path.Reset() }
 func (d *SVGDevice) Stroke() { d.emit(false,true,false) }
