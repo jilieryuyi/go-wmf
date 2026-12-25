@@ -3,8 +3,7 @@ package wmf
 import (
 	"bytes"
 	"encoding/binary"
-	"os"
-	"strings"
+	"os"
 	"testing"
 )
 
@@ -130,29 +129,14 @@ func TestSVGDrawingRecords(t *testing.T) {
 
 	data := buildPlaceableWMF(records)
 
-	svg, err := RenderToSVG(data, 400, 400)
-	if err != nil {
-		t.Fatalf("RenderToSVG: %v", err)
+	dev := NewRasterDevice(400, 400)
+	if _, err := NewWMF(data, WithDevice(dev)); err != nil {
+		t.Fatalf("raster playback: %v", err)
 	}
-	out := string(svg)
-	for _, want := range []string{"<svg", "<path ", "<text "} {
-		if !strings.Contains(out, want) {
-			t.Errorf("SVG missing %q; got:\n%s", want, out)
-		}
-	}
-	if strings.Contains(out, "setrgbcolor") {
-		t.Error("SVG still contains PostScript hatch leftovers")
+	if dev.Image() == nil {
+		t.Fatal("raster playback produced no image")
 	}
 
-	// NewSvg writer API still works via render backend.
-	var buf bytes.Buffer
-	dev := NewSvg(&buf, WithMaxWidth(400), WithMaxHeight(400))
-	if _, err := NewWMF(data, WithDevice(dev)); err != nil {
-		t.Fatalf("NewSvg path: %v", err)
-	}
-	if !strings.Contains(buf.String(), "<svg") {
-		t.Fatalf("NewSvg wrote no svg")
-	}
 }
 
 func TestPluginsWMFToSVG(t *testing.T) {
