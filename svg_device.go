@@ -87,3 +87,6 @@ func (d *SVGDevice) Bytes(format string) ([]byte,error) {
 func hex(c color.RGBA) string { return fmt.Sprintf("#%02x%02x%02x",c.R,c.G,c.B) }
 func nums(v []float64) string { p:=make([]string,len(v)); for i,n:=range v {p[i]=fmt.Sprint(n)}; return strings.Join(p,",") }
 func xmlEscape(s string) string { return strings.NewReplacer("&","&amp;","<","&lt;",">","&gt;","\"","&quot;","'","&apos;").Replace(s) }
+
+var _ RenderDevice = (*SVGDevice)(nil)
+var _ StyledTextDevice = (*SVGDevice)(nil)
