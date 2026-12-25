@@ -515,7 +515,7 @@ func (b *RenderBackend) drawTextAt(s, font string, size float64, fill color.RGBA
 	b.dev.DrawText(s, size, fill, size, 0, 0, -size, x, y)
 }
 
-// RenderToSVG plays a WMF onto render.SVGDevice and returns SVG bytes.
+// RenderToSVG replays a WMF into the module's standalone SVG device and returns SVG bytes.
 func RenderToSVG(data []byte, maxW, maxH float64) ([]byte, error) {
 	b := NewSVGBackend(WithRenderMaxWidth(maxW), WithRenderMaxHeight(maxH))
 	_, err := NewWMF(data, WithDevice(b))
