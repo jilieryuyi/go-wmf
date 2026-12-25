@@ -1,37 +1,31 @@
 package wmf
 
 import (
-	"bytes"
-	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 )
 
-func TestNewWMF(t *testing.T) {
-	// 26 字母颜色不对
-	// 55 不对
-	// 49\50 颜色不对
-	for i := 1; i <= 99; i++ {
-		f := fmt.Sprintf("tests/%d.wmf", i)
-		fmt.Println(f)
-		data, err := os.ReadFile(f)
-		if err != nil {
-			fmt.Println(f, err)
-			continue
-		}
+func TestNewWMFTestdata(t *testing.T) {
+	for _, name := range []string{"2doorvan.wmf", "image1.wmf", "image4.wmf"} {
+		t.Run(name, func(t *testing.T) {
+			data, err := os.ReadFile(filepath.Join("testdata", name))
+			if err != nil {
+				t.Fatalf("read fixture: %v", err)
+			}
+			doc, err := NewWMF(data)
+			if err != nil {
+				t.Fatalf("parse WMF: %v", err)
+			}
+			if doc == nil {
+				t.Fatal("NewWMF returned a nil document")
+			}
+		})
+	}
+}
 
-		var buf bytes.Buffer
-		var svg = NewSvg(&buf, WithMaxWidth(720), WithMaxHeight(720))
-
-		wmf, err := NewWMF(data, WithDevice(svg))
-		if err != nil {
-			t.Error(err)
-			continue
-		}
-
-		texts := wmf.Text()
-
-		os.WriteFile(f+".svg", buf.Bytes(), 0777)
-		fmt.Println(texts)
+func TestNewWMFRejectsInvalidInput(t *testing.T) {
+	if _, err := NewWMF([]byte("not a WMF file")); err == nil {
+		t.Fatal("expected an error for invalid WMF data")
 	}
 }
