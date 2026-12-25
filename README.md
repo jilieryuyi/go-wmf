@@ -12,7 +12,7 @@
 
 > **关于 SVG 转换的说明**
 >
-> 原有 WMF 渲染适配层曾通过宿主项目的 `penpilot/render` 设备输出 SVG，但该适配层尚未迁入当前独立的 `go-wmf` 模块。因此，当前版本没有可直接调用的 `wmf.RenderToSVG` API；请使用下方的栅格输出示例。SVG 后端独立化后会再补充对应 API 和示例。这里不把尚未集成的 SVG 功能描述为当前模块已支持的能力。
+> 当前模块已提供独立的 SVG 矢量后端：`RenderToSVG(data, maxW, maxH)` 将 WMF 回放为 SVG 字节，不再依赖宿主项目的 `penpilot/render`。同时提供 `PlayOnDevice` 和 `RenderDevice` 接口，可将 WMF 回放到调用方实现的绘图设备；现有 `render.Device` 只要满足该接口即可直接适配。
 
 ## 安装
 
@@ -46,6 +46,32 @@ func main() {
     fmt.Println(doc.Text())
 }
 ```
+
+## 转换为 SVG 矢量图
+
+```go
+package main
+
+import (
+    "os"
+
+    wmf "github.com/jilieryuyi/go-wmf"
+)
+
+func main() {
+    data, err := os.ReadFile("sample.wmf")
+    if err != nil { panic(err) }
+
+    svg, err := wmf.RenderToSVG(data, 1024, 1024)
+    if err != nil { panic(err) }
+
+    if err := os.WriteFile("output.svg", svg, 0644); err != nil {
+        panic(err)
+    }
+}
+```
+
+`RenderToSVG` 返回 SVG XML 字节；宽、高参数用于限制输出尺寸。SVG 后端以矢量路径输出常见图形记录，嵌入式 DIB 位图会作为 PNG 图像嵌入 SVG，因此包含位图的文件并非所有内容都保持矢量。
 
 ## 转换为栅格图像
 
@@ -107,7 +133,7 @@ func main() {
 
 > **SVG conversion status**
 >
-> The previous WMF rendering adapter used the host application's `penpilot/render` device to produce SVG. That adapter has not yet been migrated into the standalone `go-wmf` module. Consequently, the current module does not expose a directly callable `wmf.RenderToSVG` API; use the raster-output example below for now. An SVG backend and its example will be added after the adapter is made independent. This README does not claim SVG support that is not currently integrated into this module.
+> The module now includes a standalone SVG vector backend. `RenderToSVG(data, maxW, maxH)` replays WMF content to SVG bytes without importing the host application's `penpilot/render` package. `PlayOnDevice` and the `RenderDevice` interface are also available for replay into a caller-provided drawing device; an existing `render.Device` can be adapted directly when it satisfies this interface.
 
 ### Installation
 
@@ -141,6 +167,32 @@ func main() {
     fmt.Println(doc.Text())
 }
 ```
+
+### Convert to SVG
+
+```go
+package main
+
+import (
+    "os"
+
+    wmf "github.com/jilieryuyi/go-wmf"
+)
+
+func main() {
+    data, err := os.ReadFile("sample.wmf")
+    if err != nil { panic(err) }
+
+    svg, err := wmf.RenderToSVG(data, 1024, 1024)
+    if err != nil { panic(err) }
+
+    if err := os.WriteFile("output.svg", svg, 0644); err != nil {
+        panic(err)
+    }
+}
+```
+
+`RenderToSVG` returns SVG XML bytes; the width and height arguments cap the output dimensions. Common drawing records are emitted as vector paths. Embedded DIB bitmaps are embedded as PNG images, so files containing bitmaps are not entirely vector-based.
 
 ### Convert to a raster image
 
