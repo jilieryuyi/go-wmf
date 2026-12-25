@@ -139,25 +139,25 @@ func TestSVGDrawingRecords(t *testing.T) {
 
 }
 
-func TestPluginsWMFToSVG(t *testing.T) {
+func TestPluginWMFSamplesRasterize(t *testing.T) {
 	files := []string{
 		"testdata/image1.wmf",
 		"testdata/image4.wmf",
 		"testdata/2doorvan.wmf",
 	}
-	for _, f := range files {
-		data, err := os.ReadFile(f)
-		if err != nil {
-			t.Logf("skip %s: %v", f, err)
-			continue
-		}
-		svg, err := RenderToSVG(data, 720, 720)
-		if err != nil {
-			t.Errorf("%s: %v", f, err)
-			continue
-		}
-		if !strings.Contains(string(svg), "<svg") {
-			t.Errorf("%s: no svg root", f)
-		}
+	for _, name := range files {
+		t.Run(name, func(t *testing.T) {
+			data, err := os.ReadFile(name)
+			if err != nil {
+				t.Fatalf("read fixture: %v", err)
+			}
+			img, err := RenderToImage(data, 720, 720)
+			if err != nil {
+				t.Fatalf("RenderToImage: %v", err)
+			}
+			if img == nil {
+				t.Fatal("RenderToImage returned a nil image")
+			}
+		})
 	}
 }
