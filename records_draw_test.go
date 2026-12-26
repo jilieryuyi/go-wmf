@@ -3,7 +3,7 @@ package wmf
 import (
 	"bytes"
 	"encoding/binary"
-	"os"
+	"os"
 	"testing"
 )
 

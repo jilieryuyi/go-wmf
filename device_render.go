@@ -112,8 +112,7 @@ func (b *RenderBackend) deviceBegin(w *WMF) {
 	}
 
 	if b.own && !b.skipBeginEnd {
-		// 同 emf/device_render.go：WMF 回放只取 Bytes("svg")，不使用
-		// SnapshotBackdrop ⇒ 无需维护像素镜像页。
+		// WMF 回放只取 Bytes("svg")，不使用 SnapshotBackdrop，因此无需维护像素镜像页。
 		b.dev = NewSVGDeviceNoBackdrop()
 		b.dev.BeginPage(b.pageW, b.pageH, dpi)
 	}

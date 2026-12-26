@@ -2240,7 +2240,7 @@ func (w *WMF) toAbsoluteX(x float64) float64 {
 // fitScaledDevice 标记「把 DC 窗口坐标直接当像素画」的设备。
 // 这类设备的画布由 maxW/maxH 推导，几何必须乘同一个缩放比，
 // 否则超出画布的部分会被裁掉（表现为「只显示局部」）。
-// render.Device 后端自己按 dpi 缩放，不实现本接口，因此拿到 scale = 1。
+// 自行按 dpi 缩放的后端（未实现 fitScaledDevice），因此拿到 scale = 1。
 type fitScaledDevice interface {
 	UsesFitScale() bool
 }
