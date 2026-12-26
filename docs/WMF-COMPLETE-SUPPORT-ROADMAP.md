@@ -1,332 +1,329 @@
-# go-wmf 完整协议覆盖开发路线图
+# go-wmf 完整协议覆盖开发计划
 
-> 目标：以 Microsoft [MS-WMF] 协议规范为基准，使本库对标准 WMF 与 Placeable WMF 的文件结构、记录语义、设备上下文状态、对象生命周期、图形/文本/位图回放和扩展机制达到可验证的完整支持。
->
-> 本文是持续维护的工程计划，不代表当前已经达到完整支持。所有完成状态必须由实现、测试和验收证据共同确认。
+> 状态：长期开发路线图，当前并非 100% 完成。  
+> 规范基线：Microsoft Open Specifications — MS-WMF（Windows Metafile Format）。  
+> 最终目标：标准 WMF 与 Placeable WMF 的完整解析、验证、语义执行和可验证渲染。
 
-- 项目：`github.com/jilieryuyi/go-wmf`
-- 规范基线：Microsoft Open Specifications — [MS-WMF: Windows Metafile Format](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/)
-- 目标平台：Go 支持的平台；不依赖 Windows GDI、cgo 或外部原生绘图库。
-- 目标输出：协议解析/回放 API、SVG、栅格图像，以及可供上层格式转换器使用的稳定独立接口。
+## 1. 目标与 100% 支持的定义
+
+本计划中的 100% 不是“所有函数编号都有常量”，也不是“未知记录可以跳过”。每条规范记录必须逐项证明：
+
+1. **识别**：函数编号、参数布局、记录边界识别正确。
+2. **解析**：固定/可变字段、字符串、数组、DIB 和对象引用解码正确。
+3. **校验**：长度、计数、索引、枚举、对齐、溢出和边界均验证。
+4. **状态语义**：DC、对象表、映射、剪裁、调色板等副作用正确。
+5. **执行语义**：几何、文本、位图、区域和光栅操作效果正确。
+6. **后端能力**：Raster/SVG 支持、降级或错误行为明确。
+7. **测试证据**：正常、边界、畸形、组合及端到端测试齐备。
+
+统一状态：未审计、未实现、仅识别、部分实现、已实现待验证、完整支持、规范允许忽略、扩展/厂商相关。标记“规范允许忽略”必须引用规范依据，仍须安全解析记录边界并测试；不能把静默跳过标记为完整支持。
+
+范围包括标准 WMF、Placeable WMF、MS-WMF 定义的记录/对象/DC/位图/文本/区域/调色板语义，以及可识别的 Escape 扩展策略。EMF/EMF+ 是独立格式，不纳入 WMF 记录空间。Windows GDI 可作为差分测试 oracle，但不能成为运行时依赖。
+
+## 2. 当前代码基线（2026-12-26）
+
+### 2.1 仓库盘点
+
+当前 `main` 分支可见结构：
+
+- `wmf.go`：META 常量、Header/DC/对象模型、解析流程及记录解析逻辑。
+- `records_draw.go`：部分图形、剪裁、文本状态、DIB 记录。
+- `device.go`、`device_empty.go`：内部绘制设备抽象/空设备。
+- `raster_device.go`、`device_render.go`、`render_device.go`：栅格及渲染适配。
+- `svg_device.go`、`device_svg.go`：SVG 后端。
+- `charset.go`、`util.go`：字符集与辅助代码。
+- `testdata/`：当前可见样本为 `2doorvan.wmf`、`image1.wmf`、`image4.wmf`。
+- 测试覆盖基本解析、部分绘制/填充/画布行为和无效输入。
+
+源码盘点可见约 70 个 META 常量、36 个 `parseMETA_...` 方法。这些数字**不是规范全部记录数量**，也不证明 parser 注册、语义执行或测试覆盖。P0 必须从规范目录重新建立完整清单。
+
+### 2.2 README 已披露的限制
+
+当前 README 已说明尚未实现的记录可能跳过或简化处理；复杂图案画刷、部分光栅操作、完整字体度量仍有限制。因此当前不能宣称完整 WMF 支持。
+
+### 2.3 初始风险
+
+| 风险 | 影响 | 处理方向 |
+|---|---|---|
+| 规范清单与 parser 注册未形成自动追踪 | 漏实现难发现 | 机器可检查的覆盖矩阵 |
+| 未实现记录被跳过 | 可能丢失 DC 状态副作用 | 每条记录定义语义/忽略依据 |
+| Header/记录边界验证不足 | 畸形输入、错误接受 | 统一安全 Reader 和严格校验 |
+| 对象槽位生命周期 | 错误引用、对象错乱 | 类型化对象表与生命周期测试 |
+| DC 保存恢复 | 状态不一致 | 完整 DC 快照 |
+| 映射与坐标变换 | 图形位置/尺寸错误 | 独立变换模型 |
+| Region/Clip 简化 | 复杂剪裁错误 | 完整区域几何模型 |
+| ROP2/ROP3 不完整 | 位图合成错误 | 完整光栅运算模块 |
+| 字符集/字体度量不足 | 文本乱码和定位偏差 | charset/font provider/metrics |
+| parser 与设备耦合 | 难以复用和差分验证 | parser、playback、backend 分层 |
+
+## 3. 规范追踪矩阵
+
+P0 建立 `docs/WMF-COVERAGE.md` 与机器可读清单（建议 JSON/YAML），每个规范条目至少记录：
+
+- MS-WMF 章节、版本/勘误、记录名和函数编号；
+- 固定/可变参数、字节数、WORD 对齐和边界约束；
+- 依赖对象、DC 字段及状态副作用；
+- parser、validator、executor 的代码位置；
+- Raster/SVG 后端状态；
+- 单元、组合、Golden、fuzz 测试；
+- 支持状态、已知差异和规范允许忽略的依据。
+
+CI 检查规范清单每行必须有状态；“完整支持”必须关联测试；常量、parser 注册、执行分支和测试都要能反向映射。不得以“其他”掩盖未知记录。
+
+### 3.1 规范类别
+
+必须按 MS-WMF 正式目录核对，至少包括：
+
+1. 文件结构：Placeable Header、META_HEADER、META_EOF、记录大小/函数/参数边界。
+2. 对象管理：画笔、画刷、字体、调色板、区域、图案画刷的创建/选择/删除。
+3. DC 与映射：背景模式/颜色、映射模式、窗口/视口原点和范围、比例、布局、相对/绝对坐标。
+4. DC 栈：SaveDC/RestoreDC 的嵌套、索引和状态恢复。
+5. 几何：点、线、多段线、多边形、多多边形、矩形、圆角矩形、椭圆、圆弧、弦形、饼形。
+6. Region/Clip：创建、选择、填充、框架、反转、绘制、相交、排除、偏移。
+7. 画笔/画刷：样式、宽度、端帽、连接、用户样式、空画笔、图案/DIB 画刷、阴影。
+8. 文本：TEXTOUT/EXTTEXTOUT、字符间距、对齐、更新当前位置、间隔调整、RTL、字体和字符集。
+9. 调色板：创建、选择、设置条目、调整大小、动画、实现。
+10. 位图/DIB：BITBLT、STRETCHBLT、DIBBITBLT、DIBSTRETCHBLT、STRETCHDIB、SETDIBTODEV、PATBLT。
+11. 光栅运算：ROP2、完整 ROP3、源/目标/图案组合、镜像、剪裁和拉伸模式。
+12. Escape/扩展：函数码、payload、已知扩展、未知扩展策略。
+13. 元数据/保留项：规范允许忽略项、保留字段和未知函数兼容策略。
+
+### 3.2 当前源码已声明常量清单（审计输入，不是完整规范目录）
+
+```text
+META_EOF, META_REALIZEPALETTE, META_SETPALENTRIES, META_SETBKMODE,
+META_SETMAPMODE, META_SETROP2, META_SETRELABS, META_SETPOLYFILLMODE,
+META_SETSTRETCHBLTMODE, META_SETTEXTCHAREXTRA, META_RESTOREDC,
+META_RESIZEPALETTE, META_DIBCREATEPATTERNBRUSH, META_SETLAYOUT,
+META_SETBKCOLOR, META_SETTEXTCOLOR, META_OFFSETVIEWPORTORG, META_LINETO,
+META_MOVETO, META_OFFSETCLIPRGN, META_FILLREGION, META_SETMAPPERFLAGS,
+META_SELECTPALETTE, META_POLYGON, META_POLYLINE, META_SETTEXTJUSTIFICATION,
+META_SETWINDOWORG, META_SETWINDOWEXT, META_SETVIEWPORTORG, META_SETVIEWPORTEXT,
+META_OFFSETWINDOWORG, META_SCALEWINDOWEXT, META_SCALEVIEWPORTEXT,
+META_EXCLUDECLIPRECT, META_INTERSECTCLIPRECT, META_ELLIPSE, META_FLOODFILL,
+META_FRAMEREGION, META_ANIMATEPALETTE, META_TEXTOUT, META_POLYPOLYGON,
+META_EXTFLOODFILL, META_RECTANGLE, META_SETPIXEL, META_ROUNDRECT, META_PATBLT,
+META_SAVEDC, META_PIE, META_STRETCHBLT, META_ESCAPE, META_INVERTREGION,
+META_PAINTREGION, META_SELECTCLIPREGION, META_SELECTOBJECT, META_SETTEXTALIGN,
+META_ARC, META_CHORD, META_BITBLT, META_EXTTEXTOUT, META_SETDIBTODEV,
+META_DIBBITBLT, META_DIBSTRETCHBLT, META_STRETCHDIB, META_DELETEOBJECT,
+META_CREATEPALETTE, META_CREATEPATTERNBRUSH, META_CREATEPENINDIRECT,
+META_CREATEFONTINDIRECT, META_CREATEBRUSHINDIRECT, META_CREATEREGION
+```
+
+必须额外查出规范中有、源码中没有声明的记录；并逐项确认上述常量是否已注册、解析、执行和测试。
+
+## 4. 分阶段路线图
+
+### P0 — 规范基线与覆盖审计
+
+- 固定 MS-WMF 规范版本、勘误和章节索引。
+- 由规范目录建立完整记录、结构、对象、枚举清单。
+- 对照常量、parser map、解析函数、设备接口、执行分支和测试。
+- 每条记录标注解析/校验/状态副作用/渲染/测试状态。
+- 为允许忽略项保存规范依据。
+- 建立机器可读清单与 CI 覆盖检查。
+
+交付：`docs/WMF-COVERAGE.md`、`docs/WMF-SPEC-TRACEABILITY.md`、`testdata/manifest.json`。  
+验收：规范目录无遗漏；当前代码中的每个常量/parser 均有对应条目；所有差距可追踪。
+
+### P1 — Header、记录流与安全解析
+
+- 严格解析 Placeable Header 校验和、标准 META_HEADER、版本/尺寸/对象数/最大记录。
+- 统一记录 Reader，正确处理记录大小单位、参数区间、WORD 对齐、EOF。
+- 截断、零/过小记录、超大计数、整数溢出、越界切片返回带偏移和记录索引的错误。
+- 定义严格/兼容模式；兼容模式也不得越界、panic 或死循环。
+- 输入大小、记录数、DIB 解码尺寸设资源限制。
+- 未知函数保留边界/诊断信息，按规范策略跳过或报错。
+
+验收：Header/记录边界正反测试完整；畸形输入无 panic、越界和死循环。
+
+### P2 — DC、对象表与核心架构
+
+- 分离 parser、validator、playback 语义层和后端。
+- 建立完整 DC：映射、窗口/视口、变换、剪裁、ROP、背景、文本、当前点、对象选择。
+- 正确实现 SaveDC/RestoreDC 快照、嵌套和索引规则。
+- 对象表实现句柄分配、槽位复用、删除限制、类型校验和非法引用处理。
+- 统一逻辑坐标到设备坐标变换，支持所有映射模式、各向同性/各向异性和负范围。
+- 解析层不直接依赖 SVG/Raster 或宿主应用。
+
+验收：DC 状态序列、对象生命周期和坐标变换组合测试通过。
+
+### P3 — 几何、画笔、画刷与路径
+
+- 完整执行规范定义的几何记录。
+- 正确实现 ALTERNATE/WINDING、多轮廓洞和边界规则。
+- 画笔支持样式、宽度、端帽、连接、虚线、用户样式及空画笔。
+- 画刷支持空心/实心/阴影/图案/DIB 图案、原点和变换。
+- 统一路径模型，正确处理闭合、填充和描边。
+- SVG 无法原生表达的语义采用受控栅格化或明确错误，不得静默改变结果。
+
+验收：凸/凹/自交/洞/重叠多边形；画笔/画刷组合；变换与状态栈测试。
+
+### P4 — Region 与 Clip
+
+- 实现区域对象和全部规范区域操作。
+- 支持相交、排除、偏移、选择剪裁区域、填充、框架、反转和绘制。
+- 从单矩形剪裁升级为复杂区域几何。
+- 定义空区域、边界规则和坐标变换。
+- 所有几何、文本、位图均遵守剪裁。
+
+验收：Region 运算真值测试；剪裁对图形/文字/DIB 一致；SVG/Raster 差分测试。
+
+### P5 — 文本、字体和字符集
+
+- 完整解析 TEXTOUT/EXTTEXTOUT、可选矩形、字符串和 dx 数组。
+- 实现水平/垂直对齐、基线、RTL、TA_UPDATECP、字符额外间距和 SetTextJustification。
+- 完整解析字体对象字段、方向、字符集、质量、精度、重量和装饰属性。
+- 扩充 Windows charset 映射并定义未知 charset fallback。
+- 建立平台无关字体度量/字体提供器、替换规则和缓存。
+- 区分字符解码与字形排版正确性。
+
+验收：拉丁/中日韩/RTL/混合文本；对齐、间距、字体方向和当前位置测试；字体缺失行为确定。
+
+### P6 — 调色板、DIB、位图和 ROP
+
+- 覆盖规范中的位图记录和 DIB Header 变体。
+- 支持规范要求的位深、调色板、位掩码、压缩/未压缩数据和行对齐。
+- 完整实现 PATBLT、BITBLT、STRETCHBLT、DIBBITBLT、DIBSTRETCHBLT、STRETCHDIB、SETDIBTODEV。
+- 正确处理源/目标矩形、剪裁、镜像、拉伸模式、背景和调色板。
+- 实现 ROP2 和全部规范 ROP3 真值表，不局限于常用 SRCCOPY/PATCOPY。
+- 处理 Source/Pattern/Destination 组合和异常 ROP。
+- 完善调色板创建、选择、设置、动画、调整大小和实现。
+
+验收：ROP3 自动真值表测试；DIB 各 Header/位深/调色板/压缩测试；镜像、负宽高、剪裁、缩放 Golden；恶意 DIB 安全测试。
+
+### P7 — Escape、扩展与兼容行为
+
+- 完整解析 META_ESCAPE 函数码、字节数和 payload。
+- 建立独立可选 Escape handler 注册机制和安全边界。
+- 按规范逐项支持已知子协议；厂商/打印机扩展提供插件接口。
+- 未知 Escape 在严格/兼容模式下行为确定并保留诊断。
+- 审核 SETMAPPERFLAGS、SETRELABS、SETLAYOUT 等状态/兼容记录。
+- 每个允许忽略项注明依据、状态副作用和测试。
+
+验收：每个已支持 Escape 有规范追踪与测试；未知 Escape 不影响后续记录。
+
+### P8 — 后端、公开 API 与独立模块
+
+- 稳定 renderer-neutral API、错误类型和生命周期。
+- 明确 Parse/Decode、Document、Replay、RenderToImage、RenderToSVG 职责。
+- SVG/Raster 共用语义执行器，不重复解释 WMF 状态。
+- 对 ROP、字体、混合模式等 SVG 难以表达的内容使用受控栅格化或能力错误。
+- 消除宿主内部包依赖，保持纯 Go、跨平台。
+- 明确上下文取消、资源限制、并发安全契约。
+- 公共 API 迁移提供兼容层，更新 README 和主项目回归。
+
+验收：干净外部 Go module 可安装编译；不依赖宿主内部包；后端差异有自动报告。
+
+### P9 — 全量验证与发布
+
+- 每条规范记录均有 parser、semantic 和 backend 测试（适用时）。
+- 扩充真实 WMF 语料，记录来源、许可、hash 和预期特征。
+- 使用 Windows GDI/其他可信实现作可选差分 oracle。
+- Golden 图像比较需记录像素指标和人工审查。
+- 对 Header、记录长度、对象表、DIB、文本、Escape、状态组合做 fuzz。
+- Linux/Windows/macOS 和目标 Go 架构 CI。
+- 性能/内存基准及回归门禁。
+- 发布前核对规范版本、矩阵、限制与 README。
+
+最终验收：
+- 规范清单覆盖率 100%，无未审计项。
+- 所有必须执行的记录语义 100% 实现。
+- 规范允许忽略项有依据、边界验证和测试。
+- 对象/DC/几何/文本/Region/调色板/DIB/ROP/Escape 有充分测试证据。
+- 单测、集成、Golden、fuzz 回归和跨平台 CI 通过。
+- README 与覆盖矩阵一致，无夸大支持范围。
+- 发布物附覆盖报告和已知限制。
+
+## 5. 建议的目标代码结构
+
+逐步演进，不要求一次性搬迁：
+
+```text
+go-wmf/
+  parser/       # Header、record framing、字段解码
+  model/        # Document、Record、对象、几何、DIB
+  validate/     # 结构与语义校验
+  playback/     # DC、对象表、映射和记录执行
+  raster/       # 纯 Go 栅格后端
+  svg/          # SVG 后端
+  bitmap/       # DIB、调色板、ROP
+  text/         # charset、font metrics、layout
+  region/       # Region/Clip 运算
+  escape/       # Escape 扩展注册
+  testdata/     # 有许可信息的样本和 manifest
+  docs/         # 覆盖矩阵、规范追踪、架构、路线图
+```
+
+每次迁移保留现有公开入口或提供兼容层，并同步回归测试。
+
+## 6. 测试策略与 CI 门禁
+
+测试层级：
+1. 字段单测：字节序、符号、长度、对齐、可选参数。
+2. 记录单测：独立解析与执行。
+3. 状态单测：对象表、DC 栈、映射、剪裁、调色板。
+4. 组合测试：状态变化 + 绘制 + Save/Restore。
+5. Golden：真实文件输出图像与可信基线比较。
+6. 差分：与 Windows GDI 或可信实现比较。
+7. Fuzz：任意输入、记录边界、DIB、计数、对象和嵌套状态。
+8. 跨平台：同一语料在各平台结果稳定。
+
+每条新记录至少提供最小合法、常规合法、边界、截断/错误长度、非法索引/计数、前后状态组合测试；影响输出的记录提供端到端样本。
+
+CI：`gofmt`、`go vet`、`go test ./...`、规范清单覆盖检查、fuzz corpus 回归、跨平台编译/测试。Golden 更新必须附差异说明，禁止只为通过测试而刷新基线。
+
+## 7. 实施原则
+
+1. 先保证 parser 边界安全，再扩充记录。
+2. 优先完成 DC、对象表、映射等共同依赖。
+3. 按状态记录 → 几何 → 文本/区域 → 位图/ROP → Escape 推进。
+4. 每批功能同步测试和覆盖矩阵，不把测试留到最后。
+5. 以可独立交付的垂直切片推进，不因 100% 目标冻结正常开发。
+6. 未实现记录不得静默伪装为完整支持；兼容跳过必须留诊断。
+7. 不允许空实现或只扩接口来提升表面覆盖率。
+8. Windows GDI 仅作可选测试 oracle，不作运行时依赖。
+9. 主项目消费者迁移必须有兼容期和回归测试。
+10. 每次提交更新状态、证据、测试命令/结果和下一步。
+
+## 8. 初始进度（2026-12-26）
+
+| 阶段 | 状态 | 依据/说明 |
+|---|---|---|
+| P0 规范基线与覆盖审计 | 待开始 | 尚需建立规范追踪矩阵 |
+| P1 Header/安全解析 | 待审计 | 有基础解析和无效输入测试 |
+| P2 DC/对象/架构 | 部分实现 | 已有 DC、对象数组、Save/Restore 相关代码，完整性待验证 |
+| P3 几何/画笔/画刷 | 部分实现 | 常见几何与部分填充已存在 |
+| P4 Region/Clip | 未完成 | 区域/剪裁语义仍有简化 |
+| P5 文本/字体 | 部分实现 | 有文本记录和字符集转换，字体度量有限 |
+| P6 DIB/ROP/Palette | 部分实现 | 有 DIB 与常见位图操作，ROP/调色板待系统审计 |
+| P7 Escape/扩展 | 部分实现 | 有 Escape 入口，子协议覆盖待审计 |
+| P8 独立 API/后端 | 部分实现 | SVG/Raster 已存在，语义层仍需解耦 |
+| P9 全量验证发布 | 待开始 | 当前样本和测试不足以证明完整支持 |
+
+阶段状态必须随代码更新。每次更新记录 commit、测试命令和真实结果；未运行测试必须明确写“未运行”。
+
+## 9. 每轮开发报告模板
+
+- 本轮规范章节/记录：
+- parser/validator 变化：
+- playback/DC/对象语义变化：
+- Raster/SVG 后端变化：
+- 新增测试与样本：
+- 覆盖矩阵状态变化：
+- 测试命令和真实结果：
+- 未解决差异：
+- 下一批最高优先级任务：
+
+## 10. 规范参考
+
+- [MS-WMF: Windows Metafile Format](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/)
+- [Microsoft Open Specifications](https://learn.microsoft.com/en-us/openspecs/)
+- [Windows GDI](https://learn.microsoft.com/en-us/windows/win32/gdi/windows-gdi)
+
+具体规范章节和记录引用必须落实到覆盖矩阵中，不能只保留总链接。
 
 ---
 
-## 1. 完成目标与“100% 支持”的定义
-
-“100% 支持 WMF”不是指每个记录编号都能被识别，也不是指解析时遇到未知记录后跳过而不报错。最终必须同时满足以下层次：
-
-1. **文件结构完整**：标准 WMF、Placeable WMF、头部、记录边界、文件长度、对象数量、最大记录长度和 EOF 等约束均正确处理。
-2. **记录覆盖完整**：MS-WMF 定义的每一种 RecordType 都有登记项、参数布局、合法性规则、执行策略和测试。规范允许忽略的记录也必须明确标记为“规范性无操作”，而不是无意漏实现。
-3. **状态语义完整**：映射模式、窗口/视口、坐标变换、裁剪、绘图模式、文本状态、调色板、当前点和 SaveDC/RestoreDC 等状态符合规范。
-4. **对象语义完整**：对象创建、选择、删除、句柄槽位复用、无效句柄和对象类型检查符合规范。
-5. **绘制语义完整**：图形、路径/区域、笔刷/画笔、文本、DIB、光栅操作和转义记录具有规范定义的行为。
-6. **输出后端正确**：SVG 与软件栅格后端对可表达的操作给出一致且可解释的结果；后端无法原生表达的操作必须使用正确的栅格回退或返回明确能力错误，不能静默近似成错误图形。
-7. **健壮性完整**：畸形、截断、超大尺寸、整数溢出、恶意长度、无效索引等输入不会 panic、死循环、越界或无界分配。
-8. **可验证**：规范记录矩阵、边界测试、组合测试、真实样本、差分测试和 Fuzz 均纳入持续集成。
-
-### 1.1 支持等级
-
-| 等级 | 含义 | 可否计入最终完整支持 |
-|---|---|---|
-| S0 未审计 | 尚未核对规范和代码 | 否 |
-| S1 可识别 | 能识别记录类型/读取记录边界 | 否 |
-| S2 可解析 | 参数布局、长度、字段和合法性已正确解析 | 否 |
-| S3 语义执行 | 对 DC、对象或绘制状态产生规范要求的效果 | 是，针对该记录语义 |
-| S4 后端正确呈现 | SVG/栅格后端正确实现或走经过验证的回退 | 是，针对该输出后端 |
-| N 规范允许无操作 | 已证明规范要求忽略或不影响本引擎语义，并有测试 | 是 |
-| P 部分支持 | 仅近似、只覆盖常见参数或存在已知偏差 | 否 |
-
-每个记录需分别记录 Parser、State/Playback、SVG、Raster、Tests 状态。不得用单一“支持”列掩盖后端差异。
-
-## 2. 当前代码基线（初始审计）
-
-以下状态来自当前 `main` 分支源码与 README 的静态检查；进入 P0 后还需逐项按规范复核。
-
-### 2.1 已有基础
-
-- `NewWMF` 负责初始化设备上下文、解析头部、扫描记录并执行回放。
-- 识别标准 WMF 头部及 Placeable WMF key（`0x9AC6CDD7`）。
-- 已定义一批常见 `META_*` 记录类型，并通过 parser map 注册其中一部分。
-- 已有绘图状态、映射、窗口/视口、对象表、SaveDC/RestoreDC 等基础结构。
-- 已有常见线、多段线、多边形、多边形组、矩形、圆角矩形、椭圆、弧、弦、饼、像素等图形路径。
-- 已有常见文本记录、字体/笔/刷/调色板对象，以及部分字符集处理。
-- 已有 PATBLT、BITBLT/DIB 相关记录和 DIB 解码路径。
-- 已有 SVG 与纯 Go 栅格后端；仓库含少量真实 WMF 样本及后端测试。
-- `go.mod` 使用 `golang.org/x/image`、`golang.org/x/text`，当前实现无需 cgo。
-
-### 2.2 当前明确缺口与风险
-
-- 当前 parser map 只注册部分 META 记录；必须按 MS-WMF 的完整 RecordType 清单逐条核对未注册项。
-- `META_EXCLUDECLIPRECT` 当前注释明确说明没有建模区域差集，属于部分支持。
-- `META_ROUNDRECT` 的栅格绘制以普通矩形近似；弧/弦/饼等栅格实现也需要核查是否保留真实几何。
-- `Device` 接口把 `*WMF` 和内部记录类型传入后端，协议解释、DC 与渲染职责耦合。
-- DC 结构使用若干简化字段（如单个 clip Rect、字符串对齐方式），不足以表达规范中的复杂区域与完整状态。
-- `Texts.String()` 仅按 X 坐标排序，源码注释已指出多行文本分组不正确。
-- 复杂图案画刷、部分 ROP、字体度量等在 README 中已列为限制。
-- 当前样本规模较小，无法证明完整协议覆盖或跨后端一致性。
-- 需要审计头部字段、记录长度单位（WORD）、EOF、声明记录数/文件大小与实际输入的一致性，以及错误传播行为。
-- Escape 扩展不能只作为一个通用跳过入口；必须识别标准 Escape Function，并对未知扩展提供明确策略。
-
-以上为基线问题，不意味着所有其他记录均未实现；具体状态必须以 P0 生成的覆盖矩阵为准。
-
-## 3. 开发阶段与优先级
-
-### P0 — 规范基线、记录注册表与差距审计
-
-**目标：** 建立一份可机器检查、可持续更新的 WMF 协议覆盖账本。
-
-任务：
-- [ ] 固定 MS-WMF 规范版本/访问日期，梳理全部章节、结构、枚举、对象类型、RecordType、Escape Function。
-- [ ] 从规范生成完整的 RecordType 清单：记录名称、数值、章节、参数结构、大小规则、状态影响、绘制影响、是否允许忽略。
-- [ ] 对照 `wmf.go` parser map、所有 `parseMETA_*`、`records_draw.go`、`Device`、`RenderBackend`、`RasterDevice` 和测试。
-- [ ] 为每条记录标注 S0/S1/S2/S3/S4/N/P 等级及缺失原因。
-- [ ] 将对象记录、状态记录、绘图记录、栅格记录、Escape/扩展记录分组。
-- [ ] 生成机器可检查的注册表（建议 Go 表或 JSON 数据），避免文档与代码长期漂移。
-- [ ] 在 CI 中检查每个规范记录都有显式策略和测试引用。
-
-**交付物：** `docs/WMF-RECORD-COVERAGE.md`、记录注册表、基线测试报告。
-
-**退出条件：** 规范清单中的每条记录都有责任模块、支持等级、实施/忽略策略和测试计划；无“未分类”项。
-
-### P1 — 文件容器、头部与解析器健壮性
-
-- [ ] 标准 WMF Header：Type、HeaderSize、Version、Size、NumberOfObjects、MaxRecord、NumberOfMembers 的一致性验证。
-- [ ] Placeable Header：Key、Handle、BoundingBox、Inch、Reserved、Checksum 的校验；校验和规则与异常策略。
-- [ ] 处理文件大小、记录总大小、记录 WORD 数、参数字节数之间的边界关系。
-- [ ] 严格验证 EOF、EOF 后尾随数据、记录数与声明文件大小；为兼容真实文件提供可配置的宽松模式。
-- [ ] 每条记录先在有界子 Reader 中解析，确保 handler 不能越过当前记录边界。
-- [ ] 处理未知 RecordType：保留原始 payload、跳过边界、记录诊断；提供 Strict/Compatible 策略。
-- [ ] 所有长度计算使用溢出安全的整数运算；设置可配置的文件、记录、对象、DIB、文本和像素预算。
-- [ ] 对截断、短记录、超长记录、负/零尺寸、错误头部和恶意长度增加测试。
-- [ ] 错误包含记录序号、文件偏移、RecordType 和字段上下文。
-- [ ] 确保任何输入都不触发 panic、越界、死循环或无界内存分配。
-
-**退出条件：** 所有解析路径都有边界保护；Fuzz 基础目标运行稳定；兼容模式与严格模式行为有文档说明。
-
-### P2 — 记录解析覆盖与数据模型
-
-- [ ] 按 P0 注册表逐条实现所有 RecordType 的结构解析。
-- [ ] 将参数布局与语义执行分离：先解析成类型化记录，再由解释器执行。
-- [ ] 验证固定长度、可变长度、数组计数、字符串长度、对齐和 padding。
-- [ ] 规范允许忽略的记录实现显式 no-op handler，并保留诊断信息。
-- [ ] 未知记录保留原始数据，不能误判为已支持。
-- [ ] 对所有数组计数和偏移执行上限、边界及乘法溢出校验。
-- [ ] 对保留字段、保留位和非法枚举按规范要求拒绝、忽略或保留。
-- [ ] 为每条记录建立最小合法 fixture、字段边界 fixture 和畸形 fixture。
-
-**退出条件：** 记录矩阵 Parser 列全部达到 S2 或 N；不再存在未登记的 RecordType。
-
-### P3 — 设备上下文（DC）、坐标与状态语义
-
-- [ ] 完整实现 Mapping Mode（MM_TEXT、LOMETRIC、HIMETRIC、LOENGLISH、HIENGLISH、TWIPS、ISOTROPIC、ANISOTROPIC）及其默认值。
-- [ ] 正确处理 Window/Viewport Origin、Extent、Offset、Scale 与比例约束。
-- [ ] 坐标映射支持负范围、镜像、非等比/等比缩放、零值和边界情况。
-- [ ] SaveDC/RestoreDC 正确支持正负索引、嵌套、恢复后状态和非法栈操作。
-- [ ] 背景模式、背景色、文本色、ROP2、PolyFillMode、StretchBltMode、TextAlign、TextCharExtra、TextJustification 等状态完整。
-- [ ] 当前点、绘图位置更新规则与每种文本/线记录严格一致。
-- [ ] Clip Region 从单一 Rect 升级为区域模型，支持交、差、并、异或、偏移、选择及复杂多边形区域。
-- [ ] 对状态记录做顺序组合测试，验证后续绘图确实使用更新后的状态。
-- [ ] 对状态快照采用深拷贝/不可变策略，避免 SaveDC 后对象或区域被后续修改污染。
-
-**退出条件：** DC 状态矩阵全覆盖；坐标变换和裁剪具有独立的数学测试与回放组合测试。
-
-### P4 — GDI 对象、画笔、画刷、字体、区域与调色板
-
-- [ ] 统一对象表模型：对象类型、句柄槽、创建、选择、删除、槽位复用和生命周期。
-- [ ] 校验对象句柄越界、空槽、重复删除、类型不匹配和对象数量限制。
-- [ ] 完整支持 Pen：样式、宽度、端帽、连接、虚线、自定义样式、几何/装饰画笔语义。
-- [ ] 完整支持 Brush：纯色、空心、阴影、Pattern、DIB Pattern、Pattern 8x8 等规范类型。
-- [ ] 正确实现图案原点、设备/逻辑空间、透明背景和图案平铺。
-- [ ] Font：完整 LOGFONT 字段、字符集、字体族/精度/质量、方向、粗斜体、下划线/删除线及回退匹配。
-- [ ] Region：矩形、扫描线/复杂区域构造、组合、边框、填充、反转、绘制与裁剪。
-- [ ] Palette：创建、选择、设置条目、动画/调整、实现、系统/逻辑调色板映射。
-- [ ] 对象状态与 DC Save/Restore 的交互必须符合规范。
-
-**退出条件：** 每种对象类型有完整生命周期测试；复杂画刷/区域/调色板不再依赖简化替代。
-
-### P5 — 基础图形、路径、区域和绘制算法
-
-- [ ] LineTo/MoveTo、Polyline、Polygon、PolyPolygon、Rectangle、RoundRect、Ellipse、Arc、Chord、Pie、SetPixel 的几何和边界规则。
-- [ ] 区分填充与描边；正确应用空心画刷、空画笔、线宽、端帽、连接、虚线和裁剪。
-- [ ] 圆角矩形必须按角椭圆尺寸绘制，不得用普通矩形代替。
-- [ ] Arc/Chord/Pie 的起止角、方向、椭圆映射和退化情况符合 GDI 语义。
-- [ ] Polygon Fill Mode 支持 ALTERNATE 与 WINDING；多轮廓自交、多边形洞和边界像素规则正确。
-- [ ] 所有区域类记录的几何和组合语义正确。
-- [ ] SVG 与 Raster 对同一输入执行一致的几何/状态解释；SVG 不支持的合成语义应回退栅格或报告能力限制。
-- [ ] 增加高精度几何 Golden 和边界像素测试。
-
-**退出条件：** 所有图形记录达到 S4；禁止以普通矩形、粗略椭圆或无裁剪绘制充当完整支持。
-
-### P6 — 文本、字符集与字体布局
-
-- [ ] 完整解析 TextOut、ExtTextOut 及所有文本参数、矩形、间距数组和可选标志。
-- [ ] 字符集/代码页映射覆盖规范常用字符集；未知字符集有明确可配置回退。
-- [ ] 处理 ANSI/双字节编码、Unicode 映射、RTL 阅读、对齐、基线、垂直文本、字符额外间距和字距调整。
-- [ ] 正确计算文字定位、当前点更新、背景矩形和 opaque/clipped 行为。
-- [ ] ExtTextOut 的 dx 数组、字符间距和 justification 应逐字符应用。
-- [ ] 字体选择与回退策略可配置；字体缺失不得导致乱码或崩溃。
-- [ ] 字体度量、旋转、倾斜、粗体、斜体、下划线、删除线及文本裁剪。
-- [ ] 文本提取结果保留原始顺序、记录顺序、行/段落结构与位置；不得仅按 X 坐标全局排序。
-- [ ] 为中日韩、阿拉伯/希伯来、符号字体和混合文本建立样本测试。
-
-**退出条件：** 文本协议语义和可获得字体环境下的布局测试完整；提取 API 不丢失顺序与定位信息。
-
-### P7 — DIB、位图与光栅操作
-
-- [ ] 覆盖 WMF 中所有位图记录：BitBlt、StretchBlt、DIBBitBlt、DIBStretchBlt、SetDIBToDev、StretchDIB、PatBlt。
-- [ ] DIB Header 版本、位深、调色板、RGB/Bitfields、行对齐、top-down/bottom-up、压缩类型和像素偏移完整。
-- [ ] 处理 1/4/8/16/24/32 bpp 以及规范允许的压缩/掩码组合。
-- [ ] 支持 source/destination 裁剪、镜像、负宽高、拉伸模式、源矩形边界和透明/调色板语义。
-- [ ] 实现所有规范定义的 ROP2 与 ROP3 组合；不能把非 SRCCOPY 一律当作 SRCCOPY。
-- [ ] PATBLT、Pattern Brush 与目标像素的组合语义正确。
-- [ ] 对 SVG 输出：嵌入图像、必要时将复杂 ROP 区域栅格化，保持最终视觉语义。
-- [ ] 限制 DIB 解码内存和目标像素预算，防止解压炸弹/尺寸攻击。
-- [ ] 对每类 DIB header、位深、压缩、ROP 和方向组合建立独立 fixture。
-
-**退出条件：** 位图记录和支持的 DIB 组合均有协议级测试；ROP 不再存在未声明的近似行为。
-
-### P8 — Escape、扩展记录、诊断与兼容性
-
-- [ ] 建立 MS-WMF Escape Function 注册表，逐项确定参数格式、方向、设备依赖性和支持策略。
-- [ ] 对 PostScript、打印机/设备控制及其他扩展 Escape 区分可执行、可保留、可忽略和不适用项。
-- [ ] 未知 Escape 保留原始 payload 并可通过回调/诊断 API 暴露。
-- [ ] 对设备专属指令定义跨平台策略：纯 Go 可实现的实现；不可移植的明确报告 unsupported，而非伪造成功。
-- [ ] 兼容常见生产软件生成的非严格 WMF，采用严格/兼容两种解析策略。
-- [ ] 建立诊断 API：记录偏移、类型、级别、兼容修复和后端能力信息。
-- [ ] 明确安全策略：外部资源、Escape、路径和位图内容均不执行任意系统命令或访问任意文件。
-
-**退出条件：** 标准 Escape 清单无未分类项；未知扩展行为确定且可观测。
-
-### P9 — 架构独立化、API 稳定与后端能力
-
-- [ ] 将文件解析、记录模型、解释器/DC、几何/区域、资源/字体、位图/ROP、渲染后端拆分为清晰模块。
-- [ ] 定义与具体渲染器无关的公开 Document/Record/Playback API。
-- [ ] 将内部 `Device` 接口升级为稳定的 renderer-neutral 绘图命令或 capability API，避免后端依赖 `*WMF` 内部状态。
-- [ ] SVG 与 Raster 后端只消费统一绘图语义；后端能力不足时采用回退或显式错误。
-- [ ] 保留现有 `NewWMF`、`RenderToSVG`、`RenderToImage` 等公开 API 的兼容性，必要时提供弃用周期。
-- [ ] 明确资源所有权、并发安全、取消、输出限制和错误类型。
-- [ ] 对上层 DOCX/Office 转换器提供稳定的独立模块集成示例。
-- [ ] README、示例和 API 文档与真实能力保持一致。
-
-**退出条件：** 模块可独立使用，不依赖宿主 `penpilot/render`；旧 API 有兼容测试。
-
-### P10 — 测试体系、差分验证与 100% 验收
-
-- [ ] **规范矩阵测试**：每种 RecordType 至少有合法样例、非法样例和语义测试；N 类记录有 no-op 断言。
-- [ ] **头部/边界测试**：所有长度、偏移、计数、对齐、溢出和 EOF 组合。
-- [ ] **对象/状态组合测试**：创建—选择—删除—复用；SaveDC/RestoreDC；状态变化前后绘图。
-- [ ] **图形 Golden**：几何、填充、裁剪、线型、区域、像素边界。
-- [ ] **文本 Golden**：字体、字符集、对齐、间距、旋转和多行。
-- [ ] **位图/ROP Golden**：DIB 变体、源/目标裁剪、拉伸、所有 ROP。
-- [ ] **跨后端测试**：SVG rasterize 后与 RasterDevice 输出做容差比较；记录无法一一映射的差异。
-- [ ] **差分测试**：在可用环境下与 Windows GDI/可信 WMF 实现对比；参考实现只用于测试，不成为运行时依赖。
-- [ ] **Fuzz**：头部、记录流、各类可变长记录、DIB、文本和 Escape 独立 fuzz target。
-- [ ] **回归语料库**：收集来自 Office、浏览器、图表、CAD、扫描/传真、旧式软件和真实 DOCX/XLS/PPT 的合法样本，并记录来源/许可。
-- [ ] **跨平台 CI**：Linux、Windows、macOS；多个受支持 Go 版本；race、vet、staticcheck（适用时）。
-- [ ] **资源限制测试**：超大尺寸、超多对象、超长文本、恶意 DIB、深层 DC 栈和记录数量。
-- [ ] **API/兼容性测试**：公开 API、错误类型和历史样本行为。
-
-#### 100% 验收门槛
-
-只有同时满足以下条件，才能在 README 和发布说明中宣称“完整 WMF 协议支持”：
-
-1. MS-WMF 规范清单中所有结构、枚举、对象、RecordType 和标准 Escape 均已审计，无 S0。
-2. 所有 RecordType 均达到 S2、S3/S4 或经规范论证的 N；无未解释的 P 或未实现项。
-3. 对每种绘制/状态记录，至少有一个正向语义测试；所有可变长度记录有截断和越界测试。
-4. 对 SVG 与 Raster 后端分别公布支持矩阵；所有后端不支持项均有正确回退或显式错误。
-5. 所有已知真实样本通过回归；差分测试的差异均有解释、接受标准和记录。
-6. Fuzz 在 CI/定期任务中持续运行，修复已发现崩溃并将样本纳入回归。
-7. 跨平台 CI 全绿；没有因平台差异而静默跳过协议行为。
-8. README、API 文档、覆盖矩阵、版本说明一致，并经过一次完整代码审查。
-
-代码行覆盖率可作为质量指标，但不能代替协议覆盖率。目标应同时跟踪：RecordType 语义覆盖、字段/分支覆盖、后端覆盖、组合测试覆盖和 fuzz 稳定性。
-
-## 4. 记录覆盖矩阵字段规范
-
-P0 阶段建立 `docs/WMF-RECORD-COVERAGE.md`，每条记录至少包含：
-
-| 字段 | 说明 |
-|---|---|
-| RecordType | 规范名称 |
-| Value | 16-bit 记录类型值 |
-| Spec | MS-WMF 章节/规范链接 |
-| Layout | 参数布局与长度约束 |
-| Parser | 解析器状态 |
-| State | DC/对象状态效果 |
-| SVG | SVG 后端状态 |
-| Raster | Raster 后端状态 |
-| Invalid cases | 非法参数/截断/溢出测试 |
-| Fixtures | 测试文件或构造器 |
-| Status | S0/S1/S2/S3/S4/N/P |
-| Notes | 兼容性、差异与决策 |
-
-建议将同一矩阵数据作为测试注册表来源，避免手工维护两份不一致的清单。
-
-## 5. 里程碑建议
-
-按依赖顺序推进，不以日历时间作为质量门槛：
-
-| 里程碑 | 范围 | 可交付结果 |
-|---|---|---|
-| M0 | P0 | 完整协议清单与差距基线 |
-| M1 | P1–P2 | 安全解析所有记录布局 |
-| M2 | P3–P4 | DC 与对象语义完整 |
-| M3 | P5 | 几何/路径/区域正确 |
-| M4 | P6 | 文本布局正确 |
-| M5 | P7 | DIB/ROP 完整 |
-| M6 | P8 | Escape/扩展兼容 |
-| M7 | P9 | 独立 API 与双后端能力闭环 |
-| M8 | P10 | 跨平台、差分、Fuzz 与最终验收 |
-
-优先顺序以正确性和依赖为准。可并行推进的独立记录族可以拆分开发，但必须先稳定数据模型和 DC 语义。
-
-## 6. 每轮开发的强制工作流
-
-每次修改按以下流程执行：
-
-1. 从覆盖矩阵选取一组记录或一个底层语义缺口。
-2. 阅读对应 MS-WMF 规范章节，并记录字段、约束、状态效果和特殊情况。
-3. 检查现有 parser、interpreter、device、后端和调用方，确认兼容影响。
-4. 先增加可复现测试：正常、边界、畸形、组合；必要时增加 Golden。
-5. 实现解析与语义，不以“能读过”作为完成。
-6. 运行相关测试、全量 `go test ./...`、`go vet ./...` 和可用的跨平台构建。
-7. 更新覆盖矩阵、README、示例和本计划的进度记录。
-8. 提交独立、可审查的 commit；报告 commit、实际测试命令/结果和剩余问题。
-
-不得：
-- 把未知记录静默跳过并计为支持。
-- 用近似图形替代规范语义而不标记 P。
-- 将 Windows GDI 作为运行时必需依赖。
-- 为追求覆盖率而忽略真实文件兼容性。
-- 在没有执行测试时声称测试通过。
-- 因追求一次性 100% 而停止持续交付；应逐族完成、持续集成。
-
-## 7. 进度记录
-
-此表只在完成相应工作并有证据后更新。
-
-| 阶段 | 状态 | 证据/Commit | 未完成事项 |
-|---|---|---|---|
-| P0 规范基线 | 待开始 | — | 生成完整记录与 Escape 矩阵 |
-| P1 文件结构与健壮性 | 待开始 | — | 头部/记录边界/资源限制 |
-| P2 记录解析 | 待开始 | — | 全部 RecordType 参数布局 |
-| P3 DC 与坐标 | 待开始 | — | 完整状态与区域模型 |
-| P4 对象模型 | 待开始 | — | Pen/Brush/Font/Region/Palette |
-| P5 图形与路径 | 待开始 | — | 几何与裁剪语义 |
-| P6 文本 | 待开始 | — | 字符集、字体度量与布局 |
-| P7 DIB/ROP | 待开始 | — | 位图变体与光栅操作 |
-| P8 Escape/扩展 | 待开始 | — | 标准 Escape 覆盖 |
-| P9 架构/API | 待开始 | — | 独立化与兼容 API |
-| P10 验收 | 待开始 | — | 差分、Fuzz、跨平台和最终矩阵 |
-
-## 8. 参考资料
-
-- [MS-WMF — Windows Metafile Format](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/)
-- [MS-WMF PDF / Open Specifications](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/)
-- [Go image package](https://pkg.go.dev/image)
-- [Go testing package](https://pkg.go.dev/testing)
-- [Go fuzzing documentation](https://go.dev/doc/security/fuzz/)
-
----
-
-**最终原则：以规范语义为准，以逐条记录矩阵为进度，以测试和差分证据为验收。目标是完整、可独立复用、跨平台的 WMF 引擎，而不是仅能打开常见 WMF 文件的解析器。**
+**最终原则：go-wmf 的 100% 支持必须由完整规范追踪、正确语义实现、跨后端验证和自动化测试共同证明。所有记录可识别只是起点，不是终点。**
