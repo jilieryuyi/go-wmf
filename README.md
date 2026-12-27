@@ -115,6 +115,20 @@ func main() {
 
 对尚未实现的记录，解析器会按记录边界跳过或采用相应的简化处理；复杂图案画刷、部分光栅操作和完整字体度量仍有实现限制。
 
+规范覆盖基线（MS-WMF 18.0，生成日期 2026-12-27）：
+
+- 规范目录 242 节点；2.3 记录页 73 条（70 个常量记录 + 3 个规范专有记录）。
+- 已声明 META 常量 70 个，其中 49 个已注册 parser；`META_EOF` 由 `parseRecords` 特判。
+- 记录状态：部分实现 52、未实现 20、规范允许忽略 1（`META_SETRELABS`）；**无“完整支持”条目**。
+- 已知差距 149 条（记录级）+ 13 条（跨记录级），按 P1–P9 路线图跟踪。
+
+覆盖矩阵与追踪文档（由 [`docs/WMF-COVERAGE.json`](docs/WMF-COVERAGE.json) 生成并校验）：
+
+- [覆盖矩阵](docs/WMF-COVERAGE.md)
+- [规范反向追踪](docs/WMF-SPEC-TRACEABILITY.md)
+- [完整支持路线图](docs/WMF-COMPLETE-SUPPORT-ROADMAP.md)
+- [离线样本清单](testdata/manifest.json)
+
 ## English
 
 **go-wmf** is a Go implementation of a Windows Metafile (WMF) parsing and playback engine. It supports standard WMF and Placeable WMF files.
@@ -231,3 +245,17 @@ func main() {
 - Text extraction and software raster playback
 
 Unsupported records are skipped at their record boundaries or handled with simplified behavior. Advanced pattern brushes, some raster operations, and full font metrics remain limited.
+
+Spec coverage baseline (MS-WMF 18.0, generated 2026-12-27):
+
+- Spec table of contents: 242 nodes; 73 record pages in section 2.3 (70 constant records + 3 spec-only records).
+- 70 declared META constants, 49 with a registered parser; `META_EOF` is special-cased in `parseRecords`.
+- Record status: partially implemented 52, unimplemented 20, ignored as allowed by spec 1 (`META_SETRELABS`); **no record is marked fully supported**.
+- 149 record-level known gaps + 13 cross-record gaps, tracked across the P1–P9 roadmap.
+
+Coverage and traceability documents (generated from and validated against [`docs/WMF-COVERAGE.json`](docs/WMF-COVERAGE.json)):
+
+- [Coverage matrix](docs/WMF-COVERAGE.md)
+- [Spec traceability](docs/WMF-SPEC-TRACEABILITY.md)
+- [Complete support roadmap](docs/WMF-COMPLETE-SUPPORT-ROADMAP.md)
+- [Sample manifest](testdata/manifest.json)

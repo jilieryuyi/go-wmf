@@ -20,22 +20,35 @@
 
 范围包括标准 WMF、Placeable WMF、MS-WMF 定义的记录/对象/DC/位图/文本/区域/调色板语义，以及可识别的 Escape 扩展策略。EMF/EMF+ 是独立格式，不纳入 WMF 记录空间。Windows GDI 可作为差分测试 oracle，但不能成为运行时依赖。
 
-## 2. 当前代码基线（2026-12-26）
+## 2. 当前代码基线（2026-12-28）
 
 ### 2.1 仓库盘点
 
 当前 `main` 分支可见结构：
 
-- `wmf.go`：META 常量、Header/DC/对象模型、解析流程及记录解析逻辑。
-- `records_draw.go`：部分图形、剪裁、文本状态、DIB 记录。
-- `device.go`、`device_empty.go`：内部绘制设备抽象/空设备。
+- `wmf.go`：70 个 META 常量、Header/DC/对象模型、解析流程及 36 个 `parseMETA_..._Record` 方法。
+- `records_draw.go`：13 个 `parseMETA_..._Record` 方法，以及部分图形、剪裁、文本状态、DIB 记录与辅助解码。
+- `device.go`、`device_empty.go`、`collect_device.go`：内部绘制设备抽象/空设备/收集设备。
 - `raster_device.go`、`device_render.go`、`render_device.go`：栅格及渲染适配。
 - `svg_device.go`、`device_svg.go`：SVG 后端。
 - `charset.go`、`util.go`：字符集与辅助代码。
-- `testdata/`：当前可见样本为 `2doorvan.wmf`、`image1.wmf`、`image4.wmf`。
-- 测试覆盖基本解析、部分绘制/填充/画布行为和无效输入。
+- `coverage_test.go`：P0 覆盖审计测试（`TestCoverage*`），校验清单、规范源、AST 分析与文档。
+- `docs/WMF-COVERAGE.json`：机器可读覆盖清单（schemaVersion=1，生成日期 2026-12-27）。
+- `docs/WMF-COVERAGE.md`、`docs/WMF-SPEC-TRACEABILITY.md`：由清单生成的覆盖矩阵与规范反向追踪。
+- `testdata/manifest.json`：3 个样本的字节数、SHA-256、Placeable/Header、记录数、尾随字节与测试登记。
+- `testdata/`：样本 `2doorvan.wmf`、`image1.wmf`、`image4.wmf`。
+- 测试覆盖基本解析、部分绘制/填充/画布行为、无效输入以及覆盖审计。
 
-源码盘点可见约 70 个 META 常量、36 个 `parseMETA_...` 方法。这些数字**不是规范全部记录数量**，也不证明 parser 注册、语义执行或测试覆盖。P0 必须从规范目录重新建立完整清单。
+P0 完成后的规范基线（均由 `docs/WMF-COVERAGE.json` 与 `coverage_test.go` 复核）：
+
+- 70 个 META 常量，49 个注册 parser（wmf.go 36 + records_draw.go 13），21 个未注册（含 `META_EOF` 由 `parseRecords` 特判）。
+- MS-WMF 18.0 目录 242 节点；2.3 记录页 129 页 = 73 记录/容器 + 8 位图变体 + 42 Escape 子记录 + 6 容器。
+- 73 记录页 = 70 常量记录 + 3 规范专有记录（`META_HEADER`、`META_PLACEABLE`、`META_ESCAPE_ENHANCED_METAFILE`）。
+- 字段 374（常量记录 346 + 规范专有 28），可选字段 7，规则句 87，位图变体 8，修订历史 58 行，离线样本 3，登记测试 11。
+- 状态分布：部分实现 52、未实现 20、规范允许忽略 1；无“完整支持”条目。
+- 已知差距 149 条 + 跨记录差距 13 条。
+
+这些数字来自规范目录快照与源码扫描，不代表完整支持；P1 起按差距清单逐项实现。
 
 ### 2.2 README 已披露的限制
 
@@ -58,7 +71,14 @@
 
 ## 3. 规范追踪矩阵
 
-P0 建立 `docs/WMF-COVERAGE.md` 与机器可读清单（建议 JSON/YAML），每个规范条目至少记录：
+P0 已建立：
+
+- 机器可读清单：[`docs/WMF-COVERAGE.json`](./WMF-COVERAGE.json)（schemaVersion=1，生成日期 2026-12-27，数据来源见 `spec.sources`）。
+- 覆盖矩阵：[`docs/WMF-COVERAGE.md`](./WMF-COVERAGE.md)（由清单生成，含基线元数据、术语、汇总统计、73 条记录页矩阵、8 个位图变体、42 个 Escape 子记录、13 条 globalGaps、149 条 knownGaps）。
+- 规范反向追踪：[`docs/WMF-SPEC-TRACEABILITY.md`](./WMF-SPEC-TRACEABILITY.md)（常量↔parser↔注册行↔声明位置↔AST 分析↔测试↔后端；242 节目录与非记录条目）。
+- 校验测试：[`coverage_test.go`](../coverage_test.go) 的 12 个 `TestCoverage*`（含 JSON 结构、summaries、records、specOnly、variants、rules、specToc、字段与差距、测试证据、manifest 复算、go/ast 重算、文档存在性）。
+
+每个规范条目至少记录：
 
 - MS-WMF 章节、版本/勘误、记录名和函数编号；
 - 固定/可变参数、字节数、WORD 对齐和边界约束；
@@ -69,6 +89,8 @@ P0 建立 `docs/WMF-COVERAGE.md` 与机器可读清单（建议 JSON/YAML），�
 - 支持状态、已知差异和规范允许忽略的依据。
 
 CI 检查规范清单每行必须有状态；“完整支持”必须关联测试；常量、parser 注册、执行分支和测试都要能反向映射。不得以“其他”掩盖未知记录。
+
+当前 CI 由 `go test ./... -count=1` 执行 `coverage_test.go` 中的全部 `TestCoverage*`，覆盖清单结构、字段/规则/差距统计、样本二进制复算、go/ast 重算与文档一致性。
 
 ### 3.1 规范类别
 
@@ -89,6 +111,8 @@ CI 检查规范清单每行必须有状态；“完整支持”必须关联测�
 13. 元数据/保留项：规范允许忽略项、保留字段和未知函数兼容策略。
 
 ### 3.2 当前源码已声明常量清单（审计输入，不是完整规范目录）
+
+> P0 完成后，此清单已被 §2.1 的规范基线取代；权威来源为 [`docs/WMF-COVERAGE.json`](./WMF-COVERAGE.json) 与 [`docs/WMF-SPEC-TRACEABILITY.md`](./WMF-SPEC-TRACEABILITY.md)。下表仅保留为历史审计输入。
 
 ```text
 META_EOF, META_REALIZEPALETTE, META_SETPALENTRIES, META_SETBKMODE,
@@ -115,17 +139,18 @@ META_CREATEFONTINDIRECT, META_CREATEBRUSHINDIRECT, META_CREATEREGION
 
 ## 4. 分阶段路线图
 
-### P0 — 规范基线与覆盖审计
+### P0 — 规范基线与覆盖审计（已完成，2026-12-28）
 
-- 固定 MS-WMF 规范版本、勘误和章节索引。
-- 由规范目录建立完整记录、结构、对象、枚举清单。
-- 对照常量、parser map、解析函数、设备接口、执行分支和测试。
-- 每条记录标注解析/校验/状态副作用/渲染/测试状态。
-- 为允许忽略项保存规范依据。
-- 建立机器可读清单与 CI 覆盖检查。
+- [x] 固定 MS-WMF 规范版本（18.0，修订日期 2024-04-23）、修订历史和章节索引。
+- [x] 由规范目录建立完整记录、结构、对象、枚举清单（242 节点）。
+- [x] 对照常量、parser map、解析函数、设备接口、执行分支和测试（go/ast 重算）。
+- [x] 每条记录标注解析/校验/状态副作用/渲染/测试状态。
+- [x] 为允许忽略项保存规范依据（`META_SETRELABS`，规范 2.3.5.21）。
+- [x] 建立机器可读清单与 CI 覆盖检查（`coverage_test.go` 12 个 `TestCoverage*`）。
 
-交付：`docs/WMF-COVERAGE.md`、`docs/WMF-SPEC-TRACEABILITY.md`、`testdata/manifest.json`。  
-验收：规范目录无遗漏；当前代码中的每个常量/parser 均有对应条目；所有差距可追踪。
+交付：`docs/WMF-COVERAGE.md`、`docs/WMF-SPEC-TRACEABILITY.md`、`docs/WMF-COVERAGE.json`、`testdata/manifest.json`、`coverage_test.go`。  
+验收：规范目录无遗漏；当前代码中的每个常量/parser 均有对应条目；所有差距可追踪。  
+结果：73 规范记录页（70 常量 + 3 规范专有）、49 注册 parser、149 knownGaps、13 globalGaps；`go test ./... -count=1` 通过。
 
 ### P1 — Header、记录流与安全解析
 
@@ -272,7 +297,7 @@ go-wmf/
 
 每条新记录至少提供最小合法、常规合法、边界、截断/错误长度、非法索引/计数、前后状态组合测试；影响输出的记录提供端到端样本。
 
-CI：`gofmt`、`go vet`、`go test ./...`、规范清单覆盖检查、fuzz corpus 回归、跨平台编译/测试。Golden 更新必须附差异说明，禁止只为通过测试而刷新基线。
+CI：`gofmt`（`gofmt -l .` 必须为空）、`go vet ./...`、`go test ./... -count=1`（含 `coverage_test.go` 的 `TestCoverage*` 覆盖清单检查）、fuzz corpus 回归、跨平台编译/测试。Golden 更新必须附差异说明，禁止只为通过测试而刷新基线。
 
 ## 7. 实施原则
 
@@ -287,12 +312,12 @@ CI：`gofmt`、`go vet`、`go test ./...`、规范清单覆盖检查、fuzz corp
 9. 主项目消费者迁移必须有兼容期和回归测试。
 10. 每次提交更新状态、证据、测试命令/结果和下一步。
 
-## 8. 初始进度（2026-12-26）
+## 8. 初始进度（2026-12-28）
 
 | 阶段 | 状态 | 依据/说明 |
 |---|---|---|
-| P0 规范基线与覆盖审计 | 待开始 | 尚需建立规范追踪矩阵 |
-| P1 Header/安全解析 | 待审计 | 有基础解析和无效输入测试 |
+| P0 规范基线与覆盖审计 | 已完成 | `docs/WMF-COVERAGE.json` + `WMF-COVERAGE.md` + `WMF-SPEC-TRACEABILITY.md` + `testdata/manifest.json` + `coverage_test.go`（12 个 `TestCoverage*`）；70 常量 / 49 注册 parser / 73 记录页 / 242 目录节点 / 149 knownGaps / 13 globalGaps |
+| P1 Header/安全解析 | 待开始 | 有基础解析和无效输入测试；最高优先级为统一安全 Record Reader |
 | P2 DC/对象/架构 | 部分实现 | 已有 DC、对象数组、Save/Restore 相关代码，完整性待验证 |
 | P3 几何/画笔/画刷 | 部分实现 | 常见几何与部分填充已存在 |
 | P4 Region/Clip | 未完成 | 区域/剪裁语义仍有简化 |
@@ -303,6 +328,16 @@ CI：`gofmt`、`go vet`、`go test ./...`、规范清单覆盖检查、fuzz corp
 | P9 全量验证发布 | 待开始 | 当前样本和测试不足以证明完整支持 |
 
 阶段状态必须随代码更新。每次更新记录 commit、测试命令和真实结果；未运行测试必须明确写“未运行”。
+
+P0 记录：
+
+- commit：见提交 `完成 P0 规范基线与覆盖审计`（与本文件同一提交）。
+- 测试命令与结果：
+  - `gofmt -l .`（LF 检出版本）：空输出。
+  - `go vet ./...`：通过（exit 0）。
+  - `go test ./... -count=1`：通过（`ok github.com/jilieryuyi/go-wmf`）。
+  - `go test ./... -count=1 -run TestCoverage`：12 个 `TestCoverage*` 全部 PASS。
+- 未运行项：fuzz 回归、跨平台 CI、Golden 图像对比尚未建立（属 P9）。
 
 ## 9. 每轮开发报告模板
 
@@ -315,6 +350,18 @@ CI：`gofmt`、`go vet`、`go test ./...`、规范清单覆盖检查、fuzz corp
 - 测试命令和真实结果：
 - 未解决差异：
 - 下一批最高优先级任务：
+
+### P0 报告（2026-12-28）
+
+- 本轮规范章节/记录：MS-WMF 18.0 全目录（242 节点）、2.3 记录页 129 页、73 记录/容器。
+- parser/validator 变化：无代码改动；go/ast 复核 70 常量、49 注册、49 个 `parseMETA_..._Record` 声明位置与 49 份 analysis。
+- playback/DC/对象语义变化：无。
+- Raster/SVG 后端变化：无；后端状态记入清单（Raster 支持 20/降级 19/忽略 14/不适用 20，SVG 支持 26/降级 13/忽略 14/不适用 20）。
+- 新增测试与样本：`coverage_test.go`（12 个 `TestCoverage*`）、`testdata/manifest.json`（3 样本二进制复算）。
+- 覆盖矩阵状态变化：新建 `docs/WMF-COVERAGE.json`、`docs/WMF-COVERAGE.md`、`docs/WMF-SPEC-TRACEABILITY.md`。
+- 测试命令和真实结果：`gofmt -l .` 空、`go vet ./...` 通过、`go test ./... -count=1` 通过、`go test ./... -count=1 -run TestCoverage` 12 项 PASS。
+- 未解决差异：149 knownGaps + 13 globalGaps（见覆盖矩阵）；无“完整支持”记录。
+- 下一批最高优先级任务：P1 统一安全 Record Reader（记录边界、截断/零长度/溢出、偏移与记录索引错误、资源限制）。
 
 ## 10. 规范参考
 

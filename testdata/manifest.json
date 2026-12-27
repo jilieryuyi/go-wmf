@@ -1,0 +1,270 @@
+{
+  "samples": [
+    {
+      "file": "testdata/2doorvan.wmf",
+      "bytes": 7798,
+      "sha256": "df08c30f4123c4e27bba19fc11029ce3744859326bede0352e762b7c4b8ce0d8",
+      "sourceCommit": "68bbfec",
+      "license": "unknown",
+      "placeable": {
+        "key": "0x9AC6CDD7",
+        "hmfHandle": 0,
+        "bbox": {
+          "left": -8,
+          "top": -8,
+          "right": 1897,
+          "bottom": 684
+        },
+        "inch": 575,
+        "reserved": 0,
+        "checksum": "0x50EB",
+        "checksumValid": true
+      },
+      "header": {
+        "type": 1,
+        "headerSize": 9,
+        "version": "0x0300",
+        "sizeLow": 3865,
+        "sizeHigh": 0,
+        "numberOfObjects": 4,
+        "maxRecordWords": 306,
+        "numberOfMembers": 0
+      },
+      "recordCount": 320,
+      "recordsEndOffset": 7752,
+      "trailingBytes": 46,
+      "recordDistribution": {
+        "0x0000": 1,
+        "0x001E": 2,
+        "0x0102": 1,
+        "0x0103": 1,
+        "0x0104": 1,
+        "0x0106": 1,
+        "0x0107": 1,
+        "0x0127": 2,
+        "0x012D": 31,
+        "0x01F0": 23,
+        "0x0201": 1,
+        "0x0209": 1,
+        "0x020B": 1,
+        "0x020C": 1,
+        "0x02FA": 9,
+        "0x02FC": 16,
+        "0x0324": 33,
+        "0x0325": 26,
+        "0x0418": 16,
+        "0x041B": 7,
+        "0x0626": 145
+      },
+      "size": {
+        "width": 1905,
+        "height": 692
+      },
+      "tests": [
+        "TestNewWMFTestdata",
+        "TestPluginWMFSamplesRasterize"
+      ]
+    },
+    {
+      "file": "testdata/image1.wmf",
+      "bytes": 1544,
+      "sha256": "cd927ed80349dce4d2170a6385f68fa3a797e72386b2062f9f277b8c19b830ce",
+      "sourceCommit": "68bbfec",
+      "license": "unknown",
+      "placeable": {
+        "key": "0x9AC6CDD7",
+        "hmfHandle": 0,
+        "bbox": {
+          "left": 0,
+          "top": 0,
+          "right": 12135,
+          "bottom": 740
+        },
+        "inch": 2540,
+        "reserved": 0,
+        "checksum": "0x737E",
+        "checksumValid": true
+      },
+      "header": {
+        "type": 1,
+        "headerSize": 9,
+        "version": "0x0300",
+        "sizeLow": 761,
+        "sizeHigh": 0,
+        "numberOfObjects": 2,
+        "maxRecordWords": 28,
+        "numberOfMembers": 0
+      },
+      "recordCount": 81,
+      "recordsEndOffset": 1544,
+      "trailingBytes": 0,
+      "recordDistribution": {
+        "0x0000": 1,
+        "0x0102": 1,
+        "0x012D": 9,
+        "0x012E": 1,
+        "0x01F0": 8,
+        "0x0201": 1,
+        "0x0209": 1,
+        "0x020B": 1,
+        "0x020C": 1,
+        "0x02FB": 9,
+        "0x0626": 3,
+        "0x0A32": 45
+      },
+      "size": {
+        "width": 12135,
+        "height": 740
+      },
+      "tests": [
+        "TestNewWMFTestdata",
+        "TestPluginWMFSamplesRasterize",
+        "TestRenderToSVGTestdata"
+      ]
+    },
+    {
+      "file": "testdata/image4.wmf",
+      "bytes": 908,
+      "sha256": "6c0cb9083d98fbc9f469aab48771cac8ab6edda650bff4f5b1de58dd33d60679",
+      "sourceCommit": "68bbfec",
+      "license": "unknown",
+      "placeable": {
+        "key": "0x9AC6CDD7",
+        "hmfHandle": 0,
+        "bbox": {
+          "left": 0,
+          "top": 0,
+          "right": 2752,
+          "bottom": 1664
+        },
+        "inch": 2301,
+        "reserved": 0,
+        "checksum": "0x53AC",
+        "checksumValid": true
+      },
+      "header": {
+        "type": 1,
+        "headerSize": 9,
+        "version": "0x0300",
+        "sizeLow": 443,
+        "sizeHigh": 0,
+        "numberOfObjects": 3,
+        "maxRecordWords": 28,
+        "numberOfMembers": 0
+      },
+      "recordCount": 50,
+      "recordsEndOffset": 908,
+      "trailingBytes": 0,
+      "recordDistribution": {
+        "0x0000": 1,
+        "0x0102": 1,
+        "0x012D": 5,
+        "0x012E": 1,
+        "0x01F0": 3,
+        "0x0201": 1,
+        "0x0209": 1,
+        "0x020B": 1,
+        "0x020C": 1,
+        "0x0213": 1,
+        "0x0214": 1,
+        "0x02FA": 1,
+        "0x02FB": 4,
+        "0x0626": 3,
+        "0x0A32": 25
+      },
+      "size": {
+        "width": 2752,
+        "height": 1664
+      },
+      "tests": [
+        "TestNewWMFTestdata",
+        "TestPluginWMFSamplesRasterize"
+      ]
+    }
+  ],
+  "tests": {
+    "TestNewWMFTestdata": {
+      "file": "wmf_test.go",
+      "kind": "parse",
+      "samples": [
+        "testdata/2doorvan.wmf",
+        "testdata/image1.wmf",
+        "testdata/image4.wmf"
+      ],
+      "checks": "NewWMF accepts each bundled sample"
+    },
+    "TestNewWMFRejectsInvalidInput": {
+      "file": "wmf_test.go",
+      "kind": "parse",
+      "samples": [],
+      "checks": "NewWMF rejects non-WMF input"
+    },
+    "TestDrawingRecordsRasterPlayback": {
+      "file": "records_draw_test.go",
+      "kind": "synthetic-raster",
+      "samples": [],
+      "checks": "synthetic WMF exercising geometry/text/bitblt records renders to a raster image"
+    },
+    "TestRasterNullBrushDoesNotFill": {
+      "file": "raster_device_bsnull_test.go",
+      "kind": "synthetic-raster",
+      "samples": [],
+      "checks": "BS_NULL brush does not fill a rectangle or polygon"
+    },
+    "TestRasterConcavePolygonNotOverFilled": {
+      "file": "raster_device_fill_test.go",
+      "kind": "synthetic-raster",
+      "samples": [],
+      "checks": "concave polygon fill respects the even-odd interior"
+    },
+    "TestRasterPolyPolygonAlternateCancels": {
+      "file": "raster_device_fill_test.go",
+      "kind": "synthetic-raster",
+      "samples": [],
+      "checks": "overlapping sub-polygons cancel in ALTERNATE fill mode"
+    },
+    "TestRasterFrameOnlyRectangleDrawsNothing": {
+      "file": "raster_device_fill_test.go",
+      "kind": "synthetic-raster",
+      "samples": [],
+      "checks": "null-brush full-canvas rectangle draws nothing"
+    },
+    "TestRasterFitsWholePicture": {
+      "file": "raster_device_fit_test.go",
+      "kind": "synthetic-raster",
+      "samples": [],
+      "checks": "raster output fits the metafile extent and keeps aspect ratio"
+    },
+    "TestPluginWMFSamplesRasterize": {
+      "file": "records_draw_test.go",
+      "kind": "sample-raster",
+      "samples": [
+        "testdata/2doorvan.wmf",
+        "testdata/image1.wmf",
+        "testdata/image4.wmf"
+      ],
+      "checks": "bundled samples rasterize without error"
+    },
+    "TestRenderToSVGTestdata": {
+      "file": "device_render_test.go",
+      "kind": "sample-svg",
+      "samples": [
+        "testdata/image1.wmf"
+      ],
+      "checks": "bundled sample renders to a well-formed SVG document"
+    },
+    "TestSVGDeviceWritesVectorPaths": {
+      "file": "device_render_test.go",
+      "kind": "device",
+      "samples": [],
+      "checks": "SVG device writes vector path elements directly"
+    }
+  },
+  "technique": {
+    "placeableMagic": "0x9AC6CDD7",
+    "checksumRule": "XOR of the 10 WORDs Key..Reserved must equal Checksum; equivalently, the XOR of all 11 WORDs including Checksum is 0",
+    "recordsStartOffset": 40,
+    "recordHeaderBytes": 6,
+    "wordBytes": 2
+  }
+}
