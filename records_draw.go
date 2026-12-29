@@ -2,6 +2,7 @@ package wmf
 
 import (
 	"encoding/binary"
+	"fmt"
 )
 
 // Ternary raster ops commonly used by PATBLT / DIB*BLT.
@@ -264,7 +265,16 @@ func (w *WMF) parseMETA_DIBSTRETCHBLT_Record() (Record, error) {
 	if err := binary.Read(w.r, binary.LittleEndian, &record.baseRecord); err != nil {
 		return nil, err
 	}
-	payload := int((record.RecordSize - 3) * 2)
+	payload := int64(record.RecordSize-3) * 2
+	if payload < 20 {
+		return nil, fmt.Errorf("META_DIBSTRETCHBLT record too small: payload %d", payload)
+	}
+	if payload > int64(w.safety.limits.MaxRecordBytes) {
+		return nil, fmt.Errorf("META_DIBSTRETCHBLT payload %d exceeds limit %d", payload, w.safety.limits.MaxRecordBytes)
+	}
+	if payload > int64(w.r.Len()) {
+		return nil, fmt.Errorf("META_DIBSTRETCHBLT truncated: need %d bytes, have %d", payload, w.r.Len())
+	}
 	if err := binary.Read(w.r, binary.LittleEndian, &record.RasterOperation); err != nil {
 		return nil, err
 	}
@@ -280,12 +290,24 @@ func (w *WMF) parseMETA_DIBSTRETCHBLT_Record() (Record, error) {
 	}
 	// Without bitmap: RecordSize is typically 0x0000000C (no DIB).
 	if payload > 0 && record.RecordSize > 12 {
+		if payload > int64(w.safety.limits.MaxDIBBytes) {
+			return nil, fmt.Errorf("META_DIBSTRETCHBLT DIB size %d exceeds limit %d", payload, w.safety.limits.MaxDIBBytes)
+		}
+		if payload > int64(w.r.Len()) {
+			return nil, fmt.Errorf("META_DIBSTRETCHBLT DIB truncated: need %d bytes, have %d", payload, w.r.Len())
+		}
 		record.dib = make([]byte, payload)
-		if err := binary.Read(w.r, binary.LittleEndian, &record.dib); err != nil {
+		if err := w.readFull(record.dib); err != nil {
 			return nil, err
 		}
 		if !w.scan {
-			w.device.bmpDraw(w, record.toStretchDIB())
+			ok, err := w.checkDIB(record.dib)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				w.device.bmpDraw(w, record.toStretchDIB())
+			}
 		}
 	} else if !w.scan {
 		// No source bitmap — behave like PATBLT with current brush.
@@ -335,7 +357,16 @@ func (w *WMF) parseMETA_DIBBITBLT_Record() (Record, error) {
 	if err := binary.Read(w.r, binary.LittleEndian, &record.baseRecord); err != nil {
 		return nil, err
 	}
-	payload := int((record.RecordSize - 3) * 2)
+	payload := int64(record.RecordSize-3) * 2
+	if payload < 16 {
+		return nil, fmt.Errorf("META_DIBBITBLT record too small: payload %d", payload)
+	}
+	if payload > int64(w.safety.limits.MaxRecordBytes) {
+		return nil, fmt.Errorf("META_DIBBITBLT payload %d exceeds limit %d", payload, w.safety.limits.MaxRecordBytes)
+	}
+	if payload > int64(w.r.Len()) {
+		return nil, fmt.Errorf("META_DIBBITBLT truncated: need %d bytes, have %d", payload, w.r.Len())
+	}
 	if err := binary.Read(w.r, binary.LittleEndian, &record.RasterOperation); err != nil {
 		return nil, err
 	}
@@ -349,12 +380,24 @@ func (w *WMF) parseMETA_DIBBITBLT_Record() (Record, error) {
 		payload -= 2
 	}
 	if payload > 0 && record.RecordSize > 12 {
+		if payload > int64(w.safety.limits.MaxDIBBytes) {
+			return nil, fmt.Errorf("META_DIBBITBLT DIB size %d exceeds limit %d", payload, w.safety.limits.MaxDIBBytes)
+		}
+		if payload > int64(w.r.Len()) {
+			return nil, fmt.Errorf("META_DIBBITBLT DIB truncated: need %d bytes, have %d", payload, w.r.Len())
+		}
 		record.dib = make([]byte, payload)
-		if err := binary.Read(w.r, binary.LittleEndian, &record.dib); err != nil {
+		if err := w.readFull(record.dib); err != nil {
 			return nil, err
 		}
 		if !w.scan {
-			w.device.bmpDraw(w, record.toStretchDIB())
+			ok, err := w.checkDIB(record.dib)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				w.device.bmpDraw(w, record.toStretchDIB())
+			}
 		}
 	} else if !w.scan {
 		w.device.patBlt(w, META_PATBLT_Record{
@@ -415,14 +458,32 @@ func (w *WMF) parseMETA_TEXTOUT_Record() (Record, error) {
 	if err := binary.Read(w.r, binary.LittleEndian, &record.StringLength); err != nil {
 		return nil, err
 	}
+	if record.StringLength < 0 {
+		return nil, fmt.Errorf("META_TEXTOUT negative string length %d", record.StringLength)
+	}
+	if int(record.StringLength) > w.safety.limits.MaxStringLength {
+		return nil, fmt.Errorf("META_TEXTOUT string length %d exceeds limit %d", record.StringLength, w.safety.limits.MaxStringLength)
+	}
+	remaining := int64(record.RecordSize-3)*2 - 2
+	if remaining < 0 || int64(record.StringLength) > remaining || int64(record.StringLength) > int64(w.r.Len()) {
+		return nil, fmt.Errorf("META_TEXTOUT string length %d exceeds record payload %d", record.StringLength, remaining)
+	}
 	raw := make([]byte, record.StringLength)
-	if _, err := w.r.Read(raw); err != nil {
+	if err := w.readFull(raw); err != nil {
 		return nil, err
 	}
+	remaining -= int64(record.StringLength)
 	if record.StringLength&1 != 0 {
+		if remaining < 1 {
+			return nil, fmt.Errorf("META_TEXTOUT padding exceeds record payload")
+		}
 		if _, err := w.r.ReadByte(); err != nil {
 			return nil, err
 		}
+		remaining--
+	}
+	if remaining < 4 {
+		return nil, fmt.Errorf("META_TEXTOUT record too small for coordinates")
 	}
 	var yStart, xStart int16
 	if err := binary.Read(w.r, binary.LittleEndian, &yStart); err != nil {

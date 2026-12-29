@@ -317,7 +317,7 @@ CI：`gofmt`（`gofmt -l .` 必须为空）、`go vet ./...`、`go test ./... -c
 | 阶段 | 状态 | 依据/说明 |
 |---|---|---|
 | P0 规范基线与覆盖审计 | 已完成 | `docs/WMF-COVERAGE.json` + `WMF-COVERAGE.md` + `WMF-SPEC-TRACEABILITY.md` + `testdata/manifest.json` + `coverage_test.go`（12 个 `TestCoverage*`）；70 常量 / 49 注册 parser / 73 记录页 / 242 目录节点 / 149 knownGaps / 13 globalGaps |
-| P1 Header/安全解析 | 待开始 | 有基础解析和无效输入测试；最高优先级为统一安全 Record Reader |
+| P1 Header/安全解析 | 已完成 | 统一安全 Record Reader、Header/DIB/资源上限校验、严格/兼容模式与诊断；`p1_safety.go` + `p1_safety_test.go` |
 | P2 DC/对象/架构 | 部分实现 | 已有 DC、对象数组、Save/Restore 相关代码，完整性待验证 |
 | P3 几何/画笔/画刷 | 部分实现 | 常见几何与部分填充已存在 |
 | P4 Region/Clip | 未完成 | 区域/剪裁语义仍有简化 |
@@ -332,6 +332,16 @@ CI：`gofmt`（`gofmt -l .` 必须为空）、`go vet ./...`、`go test ./... -c
 P0 记录：
 
 - commit：见提交 `完成 P0 规范基线与覆盖审计`（与本文件同一提交）。
+- 测试命令与结果：
+  - `gofmt -l .`（LF 检出版本）：空输出。
+  - `go vet ./...`：通过（exit 0）。
+  - `go test ./... -count=1`：通过（`ok github.com/jilieryuyi/go-wmf`）。
+  - `go test ./... -count=1 -run TestCoverage`：12 个 `TestCoverage*` 全部 PASS。
+- 未运行项：fuzz 回归、跨平台 CI、Golden 图像对比尚未建立（属 P9）。
+
+P1 记录：
+
+- commit：见提交 `完成 P1 Header 与记录流安全解析`（与本文件同一提交）。
 - 测试命令与结果：
   - `gofmt -l .`（LF 检出版本）：空输出。
   - `go vet ./...`：通过（exit 0）。
@@ -362,6 +372,18 @@ P0 记录：
 - 测试命令和真实结果：`gofmt -l .` 空、`go vet ./...` 通过、`go test ./... -count=1` 通过、`go test ./... -count=1 -run TestCoverage` 12 项 PASS。
 - 未解决差异：149 knownGaps + 13 globalGaps（见覆盖矩阵）；无“完整支持”记录。
 - 下一批最高优先级任务：P1 统一安全 Record Reader（记录边界、截断/零长度/溢出、偏移与记录索引错误、资源限制）。
+
+### P1 报告（2026-12-29）
+
+- 本轮规范章节/记录：MS-WMF 18.0 2.3.2.3 META_PLACEABLE Record（Placeable WMF Header 校验）、2.3.2.2 META_HEADER Record、2.3.2.1 META_EOF Record；2.2.2.2 BitmapCoreHeader Object、2.2.2.3 BitmapInfoHeader Object、2.2.2.9 DeviceIndependentBitmap Object；2.3.1 Bitmap Record Types（META_BITBLT、META_DIBBITBLT、META_DIBSTRETCHBLT、META_SETDIBTODEV、META_STRETCHBLT、META_STRETCHDIB）；2.3.3 Drawing Record Types（ARC、CHORD、ELLIPSE、EXTTEXTOUT、FLOODFILL、LINETO、PATBLT、PIE、POLYGON、POLYLINE、POLYPOLYGON、RECTANGLE、ROUNDRECT、SETPIXEL、TEXTOUT）；2.3.4 Object Record Types（CREATEBRUSHINDIRECT、CREATEFONTINDIRECT、CREATEPALETTE、CREATEPENINDIRECT、DELETEOBJECT、SELECTOBJECT、SELECTPALETTE 等）；2.3.5 State Record Types（DC 栈 SAVEDC/RESTOREDC、SETBKMODE/SETPOLYFILLMODE/SETROP2/SETSTRETCHBLTMODE、EXCLUDECLIPRECT/INTERSECTCLIPRECT、文本与映射相关记录）；2.3.6.1 META_ESCAPE Record。
+- parser/validator 变化：新增 `p1_safety.go`（`Limits`/`DefaultLimits`/`WithLimits`、`Diagnostic`/`Diagnostics`、`RecordError`、`WithStrict`/`WithStrictMode`）；`validateHeader` 校验 placeable checksum/HWmf/BBox 宽高/Inch/Reserved 以及 Type/Version/NumberOfMembers/MaxRecord 与声明大小；`validateDIB` 校验 DIB 长度、Core/Info 头尺寸与 MaxDIBPixels；`checkDIB` 在严格模式报错、兼容模式记诊断并跳过绘制；`readFull`/`readByte`/`unreadCount` 增加越界保护；`parseRecords` 统一记录边界（RecordSize<3、payload 上限与截断、EOF 大小/位置/尾随字节、未知函数严格报错/兼容跳过并记诊断、Header.MaxRecord 超限、MaxRecords 上限、parser 读取越过记录边界与 size mismatch 检测、每条记录解析后 Seek 到声明边界）；`parseHeader` 末尾调用 `validateHeader`，`NewWMF` 校验 MaxInputBytes/MaxObjects 并在扫描与回放前复位记录状态；SETBKMODE/SETSTRETCHBLTMODE/SETROP2/SETPOLYFILLMODE 读取参数前增加短记录保护；ESCAPE 校验 ByteCount（含 WORD 对齐）是否超出 payload 及 MaxEscapeBytes；EXTTEXTOUT/TEXTOUT 校验最小 payload、矩形、字符串长度（负值/上限/payload）、Dx 数组与坐标；SELECTOBJECT/DELETEOBJECT 越界索引按模式报错或记诊断；SAVEDC 限制 MaxDCStack，RESTOREDC 空栈保护；POLYGON/POLYLINE/POLYPOLYGON 校验点数上限与 payload；CREATEPALETTE 校验条目上限与 payload；`addObj` 对象表满时记录 pendingErr；STRETCHDIB/DIBSTRETCHBLT/DIBBITBLT 校验 payload 下限/上限、截断、MaxDIBBytes 与 DIB 合法性；`Bitmap()`/`dibToBmp` 增加空/过短 DIB 防护。
+- playback/DC/对象语义变化：兼容模式继续 playback 并收集 `Diagnostics()`（header 诊断 + 记录诊断），严格模式首错返回 `*RecordError`（含 Offset/Index/Function/Name/Err）；DC 栈超限不再无界增长，空栈 RESTOREDC 不 panic；越界 SelectObject/DeleteObject 与对象表满不再 panic；记录解析后统一 Seek 至声明边界。
+- Raster/SVG 后端变化：无新增后端语义；三份样本在兼容模式下 `RenderToImage` 仍成功；严格模式下 `image1.wmf`/`image4.wmf` 通过，`2doorvan.wmf` 因 EOF 后 46 字节尾随数据报 `*RecordError`。
+- 新增测试与样本：`p1_safety_test.go`（`runP1SafetySuite`，9 个子套件：P1Defaults、P1HeaderStrict、P1HeaderCompatible、P1RecordErrors、P1RecordValidation、P1DIBDirect、P1DIBRecords、P1Limits、P1Samples；实测 160 个 `--- PASS` 节点全部通过），由 `wmf_test.go` 的 `TestNewWMFTestdata` 调用；未新增样本文件，继续使用 `testdata` 三份样本。
+- 覆盖矩阵状态变化：`docs/WMF-COVERAGE.json`、`docs/WMF-COVERAGE.md`、`docs/WMF-SPEC-TRACEABILITY.md` 与 `coverage_test.go` 同步新实现行号；70 常量 / 49 注册 parser / 73 记录 / 242 目录节点 / 149 knownGaps / 13 globalGaps 统计不变。
+- 测试命令和真实结果：`gofmt -l .`（LF 检出版本）空输出；`go vet ./...` 通过（exit 0）；`go test ./... -count=1` 通过；`go test ./... -count=1 -run TestCoverage` 12 项 PASS。
+- 未解决差异：固定结构记录（ARC/CHORD/PIE/ROUNDRECT/SETPIXEL/PATBLT/SELECTPALETTE/INTERSECTCLIPRECT/EXCLUDECLIPRECT/SETTEXTJUSTIFICATION/SETBKCOLOR/SETTEXTALIGN/SETTEXTCOLOR/SETTEXTCHAREXTRA/SETWINDOW*/SETVIEWPORT*/OFFSET*/SCALE*/MOVETO/LINETO/SETMAPMODE/SELECTOBJECT/DELETEOBJECT/SAVEDC/RESTOREDC/CREATEBRUSHINDIRECT 等）仍用 `binary.Read` 读取整结构体，短 payload 造成的越界由 `recordRemaining` 事后报错/诊断，后续改为边界受限 reader；其余 149 knownGaps / 13 globalGaps 仍在覆盖矩阵中跟踪。
+- 下一批最高优先级任务：P2 DC、对象表与核心架构（DC 属性状态完整建模、映射模式变换、对象表与 SelectObject/Palette 语义、SaveDC/RestoreDC 的 NSavedDC 语义、边界受限 Record Reader）。
 
 ## 10. 规范参考
 

@@ -285,7 +285,8 @@ type WMF struct {
 	Texts Texts
 	scan  bool
 
-	scale float64
+	scale  float64
+	safety wmfSafety
 }
 
 type Text struct {
@@ -326,10 +327,15 @@ func NewWMF(data []byte, opts ...Option) (*WMF, error) {
 		r:      bytes.NewReader(data),
 		parser: make(map[uint16]func() (Record, error)),
 		device: &emptyDevice{},
+		safety: wmfSafety{limits: defaultLimits()},
 	}
 
 	for _, opt := range opts {
 		opt(w)
+	}
+
+	if len(data) > w.safety.limits.MaxInputBytes {
+		return nil, fmt.Errorf("wmf: input size %d exceeds limit %d", len(data), w.safety.limits.MaxInputBytes)
 	}
 
 	// DC window
@@ -366,6 +372,10 @@ func NewWMF(data []byte, opts ...Option) (*WMF, error) {
 	err := w.parseHeader()
 	if err != nil {
 		return nil, err
+	}
+
+	if int(w.Header.NumberOfObjects) > w.safety.limits.MaxObjects {
+		return nil, fmt.Errorf("wmf: object count %d exceeds limit %d", w.Header.NumberOfObjects, w.safety.limits.MaxObjects)
 	}
 
 	w.objects = make([]interface{}, w.Header.NumberOfObjects)
@@ -450,9 +460,13 @@ func NewWMF(data []byte, opts ...Option) (*WMF, error) {
 		w.device.SetMaxHeight(float64(height))
 	}
 
-	offset, _ := w.r.Seek(0, io.SeekCurrent)
+	offset, err := w.r.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return nil, err
+	}
 
 	w.scan = true
+	w.resetRecordState()
 
 	err = w.parseRecords()
 	if err != nil {
@@ -462,7 +476,10 @@ func NewWMF(data []byte, opts ...Option) (*WMF, error) {
 	w.scale = fitScaleFor(w.device, w.dc.ww, w.dc.wh)
 
 	w.scan = false
-	w.r.Seek(offset, io.SeekStart)
+	if _, err = w.r.Seek(offset, io.SeekStart); err != nil {
+		return nil, err
+	}
+	w.resetRecordState()
 
 	w.device.deviceBegin(w)
 
@@ -481,6 +498,12 @@ func (w *WMF) Text() string {
 }
 
 func (w *WMF) readByte(c int) error {
+	if c <= 0 {
+		return nil
+	}
+	if int64(c) > int64(w.r.Len()) {
+		return io.ErrUnexpectedEOF
+	}
 	for i := 0; i < c; i++ {
 		_, err := w.r.ReadByte()
 		if err != nil {
@@ -492,6 +515,13 @@ func (w *WMF) readByte(c int) error {
 }
 
 func (w *WMF) unreadCount(c int) error {
+	if c <= 0 {
+		return nil
+	}
+	pos := int64(w.r.Size()) - int64(w.r.Len())
+	if int64(c) > pos {
+		return io.ErrUnexpectedEOF
+	}
 	for i := 0; i < c; i++ {
 		err := w.r.UnreadByte()
 		if err != nil {
@@ -509,6 +539,7 @@ func (w *WMF) parseHeader() error {
 	}
 
 	if w.Header.Key == 0x9AC6CDD7 {
+		w.safety.hasPlaceable = true
 		err = binary.Read(w.r, binary.LittleEndian, &w.Header.HWmf)
 		if err != nil {
 			return err
@@ -594,7 +625,7 @@ func (w *WMF) parseHeader() error {
 		return err
 	}
 
-	return nil
+	return w.validateHeader()
 }
 
 type baseRecord struct {
@@ -622,7 +653,13 @@ func (w *WMF) parseMETA_SETBKMODE_Record() (Record, error) {
 		return nil, err
 	}
 
-	maxSize := (record.RecordSize - 3) * 2
+	maxSize := (int64(record.RecordSize) - 3) * 2
+	if maxSize < 2 {
+		if err := w.recordInvalid("record too small for META_SETBKMODE"); err != nil {
+			return nil, err
+		}
+		return record, nil
+	}
 	err = binary.Read(w.r, binary.LittleEndian, &record.BkMode)
 	if err != nil {
 		return nil, err
@@ -814,12 +851,27 @@ func (w *WMF) parseMETA_ESCAPE_Record() (Record, error) {
 		return nil, err
 	}
 
-	record.EscapeData = make([]byte, record.ByteCount)
-	for i := 0; i < int(record.ByteCount); i++ {
-		record.EscapeData[i], err = w.r.ReadByte()
-		if err != nil {
+	rem := int64(record.RecordSize-3)*2 - 4
+	need := int64(record.ByteCount)
+	if record.ByteCount&1 > 0 {
+		need++
+	}
+	if rem < 0 || need > rem || int64(record.ByteCount) > int64(w.r.Len()) || need > int64(w.r.Len()) {
+		if err := w.recordInvalid(fmt.Sprintf("META_ESCAPE data (ByteCount=%d) does not fit in record payload %d", record.ByteCount, rem)); err != nil {
 			return nil, err
 		}
+		return record, nil
+	}
+	if int(record.ByteCount) > w.safety.limits.MaxEscapeBytes {
+		if err := w.recordInvalid(fmt.Sprintf("META_ESCAPE ByteCount %d exceeds limit %d", record.ByteCount, w.safety.limits.MaxEscapeBytes)); err != nil {
+			return nil, err
+		}
+		return record, nil
+	}
+
+	record.EscapeData = make([]byte, record.ByteCount)
+	if err = w.readFull(record.EscapeData); err != nil {
+		return nil, err
 	}
 
 	if record.ByteCount&1 > 0 {
@@ -903,7 +955,10 @@ func (w *WMF) parseMETA_EXTTEXTOUT_Record() (Record, error) {
 		return nil, err
 	}
 
-	maxSize := int64((record.RecordSize - 3) * 2)
+	maxSize := int64(record.RecordSize-3) * 2
+	if maxSize < 8 {
+		return nil, fmt.Errorf("META_EXTTEXTOUT record too small: payload %d", maxSize)
+	}
 	err = binary.Read(w.r, binary.LittleEndian, &record.Y)
 	if err != nil {
 		return nil, err
@@ -925,6 +980,9 @@ func (w *WMF) parseMETA_EXTTEXTOUT_Record() (Record, error) {
 	}
 	maxSize -= 2
 	if record.fwOpts&0x0002 > 0 || record.fwOpts&0x0004 > 0 {
+		if maxSize < 8 {
+			return nil, fmt.Errorf("META_EXTTEXTOUT rectangle exceeds record payload")
+		}
 		record.Rectangle = &Rect{}
 		err = binary.Read(w.r, binary.LittleEndian, record.Rectangle)
 		if err != nil {
@@ -932,8 +990,17 @@ func (w *WMF) parseMETA_EXTTEXTOUT_Record() (Record, error) {
 		}
 		maxSize -= 8
 	}
+	if record.StringLength < 0 {
+		return nil, fmt.Errorf("META_EXTTEXTOUT negative string length %d", record.StringLength)
+	}
+	if int(record.StringLength) > w.safety.limits.MaxStringLength {
+		return nil, fmt.Errorf("META_EXTTEXTOUT string length %d exceeds limit %d", record.StringLength, w.safety.limits.MaxStringLength)
+	}
+	if int64(record.StringLength) > maxSize || int64(record.StringLength) > int64(w.r.Len()) {
+		return nil, fmt.Errorf("META_EXTTEXTOUT string length %d exceeds record payload %d", record.StringLength, maxSize)
+	}
 	var str = make([]byte, record.StringLength)
-	_, err = w.r.Read(str)
+	err = w.readFull(str)
 	if err != nil {
 		return nil, err
 	}
@@ -946,6 +1013,9 @@ func (w *WMF) parseMETA_EXTTEXTOUT_Record() (Record, error) {
 	}
 	record.String = string(str)
 	if record.StringLength&1 > 0 {
+		if maxSize < 1 {
+			return nil, fmt.Errorf("META_EXTTEXTOUT padding exceeds record payload")
+		}
 		_, err = w.r.ReadByte()
 		if err != nil {
 			return nil, err
@@ -954,15 +1024,21 @@ func (w *WMF) parseMETA_EXTTEXTOUT_Record() (Record, error) {
 	}
 
 	if maxSize > 0 {
-		for i := 0; i < int(record.StringLength); i++ {
-			var t int16
-			err = binary.Read(w.r, binary.LittleEndian, &t)
-			maxSize -= 2
-			if err != nil {
+		if needDx := int64(record.StringLength) * 2; needDx <= maxSize {
+			for i := 0; i < int(record.StringLength); i++ {
+				var t int16
+				err = binary.Read(w.r, binary.LittleEndian, &t)
+				maxSize -= 2
+				if err != nil {
+					return nil, err
+				}
+
+				record.Dx = append(record.Dx, t)
+			}
+		} else if needDx > 0 {
+			if err := w.recordInvalid(fmt.Sprintf("META_EXTTEXTOUT Dx array (%d bytes) exceeds remaining payload %d", needDx, maxSize)); err != nil {
 				return nil, err
 			}
-
-			record.Dx = append(record.Dx, t)
 		}
 	}
 
@@ -976,7 +1052,15 @@ func (w *WMF) parseMETA_EXTTEXTOUT_Record() (Record, error) {
 	}
 
 	if maxSize > 0 {
-		w.readByte(int(maxSize))
+		skip := maxSize
+		if skip > int64(w.r.Len()) {
+			skip = int64(w.r.Len())
+		}
+		if skip > 0 {
+			if err := w.readByte(int(skip)); err != nil {
+				return nil, err
+			}
+		}
 	}
 
 	return record, nil
@@ -1103,6 +1187,12 @@ func (w *WMF) parseMETA_SELECTOBJECT_Record() (Record, error) {
 	}
 
 	if !w.scan {
+		if int(record.ObjectIndex) >= len(w.objects) {
+			if err := w.recordInvalid(fmt.Sprintf("META_SELECTOBJECT index %d out of range (%d objects)", record.ObjectIndex, len(w.objects))); err != nil {
+				return nil, err
+			}
+			return record, nil
+		}
 		obj := w.objects[record.ObjectIndex]
 		switch obj.(type) {
 
@@ -1144,6 +1234,12 @@ func (w *WMF) parseMETA_DELETEOBJECT_Record() (Record, error) {
 	}
 
 	if !w.scan {
+		if int(record.ObjectIndex) >= len(w.objects) {
+			if err := w.recordInvalid(fmt.Sprintf("META_DELETEOBJECT index %d out of range (%d objects)", record.ObjectIndex, len(w.objects))); err != nil {
+				return nil, err
+			}
+			return record, nil
+		}
 		w.objects[record.ObjectIndex] = nil
 	}
 
@@ -1162,6 +1258,12 @@ func (w *WMF) parseMETA_SAVEDC_Record() (Record, error) {
 	}
 
 	if !w.scan {
+		if w.dcStackIndex >= w.safety.limits.MaxDCStack || len(w.dcStack) >= w.safety.limits.MaxDCStack {
+			if err := w.recordInvalid(fmt.Sprintf("META_SAVEDC DC stack depth %d exceeds limit %d", w.dcStackIndex, w.safety.limits.MaxDCStack)); err != nil {
+				return nil, err
+			}
+			return record, nil
+		}
 		w.dcStack = append(w.dcStack, w.dc)
 		w.dcStackIndex++
 	}
@@ -1208,7 +1310,13 @@ func (w *WMF) parseMETA_SETSTRETCHBLTMODE_Record() (Record, error) {
 		return nil, err
 	}
 
-	maxSize := (record.RecordSize - 3) * 2
+	maxSize := (int64(record.RecordSize) - 3) * 2
+	if maxSize < 2 {
+		if err := w.recordInvalid("record too small for META_SETSTRETCHBLTMODE"); err != nil {
+			return nil, err
+		}
+		return record, nil
+	}
 	err = binary.Read(w.r, binary.LittleEndian, &record.StretchMode)
 	if err != nil {
 		return nil, err
@@ -1242,7 +1350,13 @@ func (w *WMF) parseMETA_SETROP2_Record() (Record, error) {
 		return nil, err
 	}
 
-	maxSize := (record.RecordSize - 3) * 2
+	maxSize := (int64(record.RecordSize) - 3) * 2
+	if maxSize < 2 {
+		if err := w.recordInvalid("record too small for META_SETROP2"); err != nil {
+			return nil, err
+		}
+		return record, nil
+	}
 	err = binary.Read(w.r, binary.LittleEndian, &record.DrawMode)
 	if err != nil {
 		return nil, err
@@ -1274,7 +1388,13 @@ func (w *WMF) parseMETA_SETPOLYFILLMODE_Record() (Record, error) {
 		return nil, err
 	}
 
-	maxSize := (record.RecordSize - 3) * 2
+	maxSize := (int64(record.RecordSize) - 3) * 2
+	if maxSize < 2 {
+		if err := w.recordInvalid("record too small for META_SETPOLYFILLMODE"); err != nil {
+			return nil, err
+		}
+		return record, nil
+	}
 	err = binary.Read(w.r, binary.LittleEndian, &record.PolyFillMode)
 	if err != nil {
 		return nil, err
@@ -1373,6 +1493,12 @@ func (w *WMF) parseMETA_RESTOREDC_Record() (Record, error) {
 	}
 
 	if !w.scan {
+		if w.dcStackIndex <= 0 || w.dcStackIndex > len(w.dcStack) {
+			if err := w.recordInvalid(fmt.Sprintf("META_RESTOREDC with empty DC stack (index=%d)", w.dcStackIndex)); err != nil {
+				return nil, err
+			}
+			return record, nil
+		}
 		w.dc = w.dcStack[w.dcStackIndex-1]
 		w.dcStack = w.dcStack[:w.dcStackIndex-1]
 		w.dcStackIndex--
@@ -1404,6 +1530,21 @@ func (w *WMF) parseMETA_POLYGON_Record() (Record, error) {
 	err = binary.Read(w.r, binary.LittleEndian, &record.NumberOfPoints)
 	if err != nil {
 		return nil, err
+	}
+
+	if int(record.NumberOfPoints) > w.safety.limits.MaxPoints {
+		if err := w.recordInvalid(fmt.Sprintf("META_POLYGON point count %d exceeds limit %d", record.NumberOfPoints, w.safety.limits.MaxPoints)); err != nil {
+			return nil, err
+		}
+		return record, nil
+	}
+	rem := int64(record.RecordSize-3)*2 - 2
+	need := int64(record.NumberOfPoints) * 4
+	if rem < 0 || need > rem || need > int64(w.r.Len()) {
+		if err := w.recordInvalid(fmt.Sprintf("META_POLYGON points (%d bytes) exceed record payload %d", need, rem)); err != nil {
+			return nil, err
+		}
+		return record, nil
 	}
 
 	record.APoints = make([]PointS, record.NumberOfPoints)
@@ -1466,6 +1607,21 @@ func (w *WMF) parseMETA_POLYLINE_Record() (Record, error) {
 	err = binary.Read(w.r, binary.LittleEndian, &record.NumberOfPoints)
 	if err != nil {
 		return nil, err
+	}
+
+	if int(record.NumberOfPoints) > w.safety.limits.MaxPoints {
+		if err := w.recordInvalid(fmt.Sprintf("META_POLYLINE point count %d exceeds limit %d", record.NumberOfPoints, w.safety.limits.MaxPoints)); err != nil {
+			return nil, err
+		}
+		return record, nil
+	}
+	rem := int64(record.RecordSize-3)*2 - 2
+	need := int64(record.NumberOfPoints) * 4
+	if rem < 0 || need > rem || need > int64(w.r.Len()) {
+		if err := w.recordInvalid(fmt.Sprintf("META_POLYLINE points (%d bytes) exceed record payload %d", need, rem)); err != nil {
+			return nil, err
+		}
+		return record, nil
 	}
 
 	record.APoints = make([]PointS, record.NumberOfPoints)
@@ -1686,13 +1842,16 @@ func (w *WMF) addObj(obj interface{}) {
 	if w.scan {
 		return
 	}
-	var i = 0
-	for {
-		if i < int(w.Header.NumberOfObjects) && w.objects[i] != nil {
-			i++
-		} else {
+	i := -1
+	for j := range w.objects {
+		if w.objects[j] == nil {
+			i = j
 			break
 		}
+	}
+	if i < 0 {
+		w.safety.pendingErr = fmt.Errorf("object table full (%d objects)", len(w.objects))
+		return
 	}
 
 	w.objects[i] = obj
@@ -1713,6 +1872,21 @@ func (w *WMF) parseMETA_CREATEPALETTE_Record() (Record, error) {
 	err = binary.Read(w.r, binary.LittleEndian, &record.Palette.NumberOfEntries)
 	if err != nil {
 		return nil, err
+	}
+
+	if int(record.Palette.NumberOfEntries) > w.safety.limits.MaxPaletteEntries {
+		if err := w.recordInvalid(fmt.Sprintf("META_CREATEPALETTE entries %d exceeds limit %d", record.Palette.NumberOfEntries, w.safety.limits.MaxPaletteEntries)); err != nil {
+			return nil, err
+		}
+		return record, nil
+	}
+	rem := int64(record.RecordSize-3)*2 - 4
+	need := int64(record.Palette.NumberOfEntries) * 4
+	if rem < 0 || need > rem || need > int64(w.r.Len()) {
+		if err := w.recordInvalid(fmt.Sprintf("META_CREATEPALETTE entries (%d bytes) exceed record payload %d", need, rem)); err != nil {
+			return nil, err
+		}
+		return record, nil
 	}
 
 	for i := 0; i < int(record.Palette.NumberOfEntries); i++ {
@@ -1758,6 +1932,23 @@ func (w *WMF) parseMETA_POLYPOLYGON_Record() (Record, error) {
 		return nil, err
 	}
 
+	if int(record.PolyPolygon.NumberOfPolygons) > w.safety.limits.MaxPoints {
+		if err := w.recordInvalid(fmt.Sprintf("META_POLYPOLYGON polygon count %d exceeds limit %d", record.PolyPolygon.NumberOfPolygons, w.safety.limits.MaxPoints)); err != nil {
+			return nil, err
+		}
+		return record, nil
+	}
+	rem := int64(record.RecordSize-3)*2 - 2
+	needCounts := int64(record.PolyPolygon.NumberOfPolygons) * 2
+	if rem < needCounts || needCounts > int64(w.r.Len()) {
+		if err := w.recordInvalid(fmt.Sprintf("META_POLYPOLYGON point counts (%d bytes) exceed record payload %d", needCounts, rem)); err != nil {
+			return nil, err
+		}
+		return record, nil
+	}
+	rem -= needCounts
+	record.PolyPolygon.aPointsPerPolygon = make([]uint16, 0, record.PolyPolygon.NumberOfPolygons)
+	totalPoints := int64(0)
 	for i := 0; i < int(record.PolyPolygon.NumberOfPolygons); i++ {
 		var ui16 uint16
 		err = binary.Read(w.r, binary.LittleEndian, &ui16)
@@ -1765,7 +1956,21 @@ func (w *WMF) parseMETA_POLYPOLYGON_Record() (Record, error) {
 			return nil, err
 		}
 
+		totalPoints += int64(ui16)
+		if totalPoints > int64(w.safety.limits.MaxPoints) {
+			if err := w.recordInvalid(fmt.Sprintf("META_POLYPOLYGON total point count %d exceeds limit %d", totalPoints, w.safety.limits.MaxPoints)); err != nil {
+				return nil, err
+			}
+			return record, nil
+		}
 		record.PolyPolygon.aPointsPerPolygon = append(record.PolyPolygon.aPointsPerPolygon, ui16)
+	}
+	needPoints := totalPoints * 4
+	if needPoints > rem || needPoints > int64(w.r.Len()) {
+		if err := w.recordInvalid(fmt.Sprintf("META_POLYPOLYGON points (%d bytes) exceed record payload %d", needPoints, rem)); err != nil {
+			return nil, err
+		}
+		return record, nil
 	}
 
 	for i := 0; i < int(record.PolyPolygon.NumberOfPolygons); i++ {
@@ -1937,6 +2142,9 @@ type RGBQuad struct {
 
 func (record META_STRETCHDIB_Record) decodeToBase64() string {
 	img := dibToBmp(record.dib)
+	if img == nil {
+		return ""
+	}
 	//os.WriteFile("D:/xxx.png", img, 0777)
 	return "data:image/bmp;base64," + base64.StdEncoding.EncodeToString(img)
 }
@@ -1946,7 +2154,14 @@ func (record META_STRETCHDIB_Record) Bitmap() (image.Image, error) {
 	if len(record.dib) == 0 {
 		return nil, errors.New("empty dib")
 	}
-	img, err := bmp.Decode(bytes.NewReader(dibToBmp(record.dib)))
+	if len(record.dib) < 36 {
+		return nil, fmt.Errorf("invalid DIB: %d bytes is smaller than BITMAPINFOHEADER", len(record.dib))
+	}
+	bmpData := dibToBmp(record.dib)
+	if bmpData == nil {
+		return nil, fmt.Errorf("invalid DIB: unable to build BMP header")
+	}
+	img, err := bmp.Decode(bytes.NewReader(bmpData))
 	return img, err
 }
 
@@ -1955,6 +2170,17 @@ func (w *WMF) parseMETA_STRETCHDIB_Record() (Record, error) {
 	err := binary.Read(w.r, binary.LittleEndian, &record.baseRecord)
 	if err != nil {
 		return nil, err
+	}
+
+	payload := int64(record.RecordSize-3) * 2
+	if payload < 26 {
+		return nil, errors.New("invalid STRETCHDIB size")
+	}
+	if payload > int64(w.safety.limits.MaxRecordBytes) {
+		return nil, fmt.Errorf("META_STRETCHDIB payload %d exceeds limit %d", payload, w.safety.limits.MaxRecordBytes)
+	}
+	if payload > int64(w.r.Len()) {
+		return nil, fmt.Errorf("META_STRETCHDIB truncated: need %d bytes, have %d", payload, w.r.Len())
 	}
 
 	err = binary.Read(w.r, binary.LittleEndian, &record.RasterOperation)
@@ -2013,38 +2239,53 @@ func (w *WMF) parseMETA_STRETCHDIB_Record() (Record, error) {
 		return nil, err
 	}
 
-	w.unreadCount(4)
+	err = w.unreadCount(4)
+	if err != nil {
+		return nil, err
+	}
+
+	size := int64(payload) - 22
+	if size > int64(w.safety.limits.MaxDIBBytes) {
+		return nil, fmt.Errorf("META_STRETCHDIB DIB size %d exceeds limit %d", size, w.safety.limits.MaxDIBBytes)
+	}
+	if size > int64(w.r.Len()) {
+		return nil, fmt.Errorf("META_STRETCHDIB DIB truncated: need %d bytes, have %d", size, w.r.Len())
+	}
 
 	//The first 32 bits of this field is the HeaderSize value. If it is 0x0000000C,
 	//then this is a BitmapCoreHeader; otherwise, this is a BitmapInfoHeader.
 	if headerSize == 0x0000000C {
 		// BitmapCoreHeader DIBs are uncommon; skip drawing but consume the payload.
-		size := int((record.RecordSize-3)*2) - 22
-		if size < 0 {
-			return nil, errors.New("invalid STRETCHDIB size")
-		}
 		record.dib = make([]byte, size)
-		if err = binary.Read(w.r, binary.LittleEndian, &record.dib); err != nil {
+		if err = w.readFull(record.dib); err != nil {
 			return nil, err
 		}
 		return record, nil
 	}
 
-	var size = int((record.RecordSize-3)*2) - 22
 	record.dib = make([]byte, size)
-	err = binary.Read(w.r, binary.LittleEndian, &record.dib)
+	err = w.readFull(record.dib)
 	if err != nil {
 		return nil, err
 	}
 
 	if !w.scan {
-		w.device.bmpDraw(w, record)
+		ok, err := w.checkDIB(record.dib)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			w.device.bmpDraw(w, record)
+		}
 	}
 
 	return record, nil
 }
 
 func dibToBmp(dib []byte) []byte {
+	if len(dib) < 36 {
+		return nil
+	}
 	var length = len(dib) // dib.length;
 	// dibToBmp
 	var bmpData = make([]byte, length+14)
@@ -2120,46 +2361,132 @@ func dibToBmp(dib []byte) []byte {
 }
 
 func (w *WMF) parseRecords() error {
+	eofSeen := false
 	for {
-		var record baseRecord
-		err := binary.Read(w.r, binary.LittleEndian, &record)
-		if err != nil {
-			return err
-		}
-
-		if record.RecordFunction == META_EOF {
-			break
-		}
-
-		parseFunc, ok := w.parser[record.RecordFunction]
-		if !ok {
-			fmt.Println("not support func ", record.RecordFunction)
-			err = w.readByte(int((record.RecordSize - 3) * 2))
-			if err != nil {
-				return err
-			}
-			continue
-		}
-
-		err = w.unreadCount(6)
-		if err != nil {
-			return err
-		}
-
 		offset, err := w.r.Seek(0, io.SeekCurrent)
 		if err != nil {
 			return err
 		}
+		index := w.safety.recordsSeen
+		if w.r.Len() < 6 {
+			if w.r.Len() == 0 && eofSeen {
+				return nil
+			}
+			msg := fmt.Errorf("unexpected end of metafile: %d bytes remaining", w.r.Len())
+			if w.safety.strict {
+				return w.newRecordError(offset, index, 0, msg)
+			}
+			w.addRecordDiag(offset, index, 0, msg.Error())
+			return nil
+		}
+		if index >= w.safety.limits.MaxRecords {
+			return fmt.Errorf("wmf: record count exceeds limit %d at offset %d", w.safety.limits.MaxRecords, offset)
+		}
+
+		var record baseRecord
+		if err := binary.Read(w.r, binary.LittleEndian, &record); err != nil {
+			return w.newRecordError(offset, index, 0, err)
+		}
+
+		w.safety.curOffset = offset
+		w.safety.curIndex = index
+		w.safety.curFunction = record.RecordFunction
+		w.safety.curRecordSize = record.RecordSize
+		w.safety.pendingErr = nil
+
+		if record.RecordFunction == META_EOF {
+			eofSeen = true
+			if record.RecordSize != 3 {
+				if err := w.recordInvalid(fmt.Sprintf("invalid EOF record size %d", record.RecordSize)); err != nil {
+					return w.newRecordError(offset, index, record.RecordFunction, err)
+				}
+			}
+			eofEnd := offset + 6
+			if record.RecordSize >= 3 {
+				eofEnd = offset + int64(record.RecordSize)*2
+			}
+			if eofEnd != w.safety.declaredEnd {
+				if err := w.recordInvalid(fmt.Sprintf("EOF ends at %d but header declares %d", eofEnd, w.safety.declaredEnd)); err != nil {
+					return w.newRecordError(offset, index, record.RecordFunction, err)
+				}
+			}
+			if w.r.Len() > 0 {
+				if err := w.recordInvalid(fmt.Sprintf("trailing %d bytes after EOF", w.r.Len())); err != nil {
+					return w.newRecordError(offset, index, record.RecordFunction, err)
+				}
+			}
+			return nil
+		}
+
+		if record.RecordSize < 3 {
+			return w.newRecordError(offset, index, record.RecordFunction, fmt.Errorf("invalid record size %d", record.RecordSize))
+		}
+		payload := int64(record.RecordSize-3) * 2
+		if payload > int64(w.safety.limits.MaxRecordBytes) {
+			return w.newRecordError(offset, index, record.RecordFunction, fmt.Errorf("record payload %d exceeds limit %d", payload, w.safety.limits.MaxRecordBytes))
+		}
+		if payload > int64(w.r.Len()) {
+			return w.newRecordError(offset, index, record.RecordFunction, fmt.Errorf("truncated record payload: need %d bytes, have %d", payload, w.r.Len()))
+		}
+		if record.RecordSize > w.safety.maxRecordWords {
+			w.safety.maxRecordWords = record.RecordSize
+		}
+		if w.Header.MaxRecord >= 3 && record.RecordSize > w.Header.MaxRecord {
+			if err := w.recordInvalid(fmt.Sprintf("record size %d exceeds header MaxRecord %d", record.RecordSize, w.Header.MaxRecord)); err != nil {
+				return w.newRecordError(offset, index, record.RecordFunction, err)
+			}
+		}
+
+		parseFunc, ok := w.parser[record.RecordFunction]
+		if !ok {
+			if w.safety.strict {
+				return w.newRecordError(offset, index, record.RecordFunction, fmt.Errorf("unsupported record function 0x%04X", record.RecordFunction))
+			}
+			w.addRecordDiag(offset, index, record.RecordFunction, fmt.Sprintf("unsupported record function; skipped %d bytes", payload))
+			fmt.Println("not support func ", record.RecordFunction)
+			if err := w.readByte(int(payload)); err != nil {
+				return w.newRecordError(offset, index, record.RecordFunction, err)
+			}
+			w.safety.recordsSeen++
+			continue
+		}
+
+		if err := w.unreadCount(6); err != nil {
+			return w.newRecordError(offset, index, record.RecordFunction, err)
+		}
 
 		r, err := parseFunc()
 		if err != nil {
-			return err
+			return w.newRecordError(offset, index, record.RecordFunction, err)
+		}
+		if perr := w.safety.pendingErr; perr != nil {
+			w.safety.pendingErr = nil
+			if w.safety.strict {
+				return w.newRecordError(offset, index, record.RecordFunction, perr)
+			}
+			w.addRecordDiag(offset, index, record.RecordFunction, perr.Error())
+		}
+		if r != nil && r.getSize() != record.RecordSize {
+			msg := fmt.Sprintf("record size mismatch: parsed %d, declared %d", r.getSize(), record.RecordSize)
+			if w.safety.strict {
+				return w.newRecordError(offset, index, record.RecordFunction, fmt.Errorf("%s", msg))
+			}
+			w.addRecordDiag(offset, index, record.RecordFunction, msg)
+		}
+		if rem := w.recordRemaining(); rem < 0 {
+			msg := fmt.Sprintf("parser read %d bytes past record boundary", -rem)
+			if w.safety.strict {
+				return w.newRecordError(offset, index, record.RecordFunction, fmt.Errorf("%s", msg))
+			}
+			w.addRecordDiag(offset, index, record.RecordFunction, msg)
 		}
 
-		w.r.Seek(offset+int64((r.getSize()-3)*2)+6, io.SeekStart)
+		next := offset + int64(record.RecordSize)*2
+		if _, err := w.r.Seek(next, io.SeekStart); err != nil {
+			return w.newRecordError(offset, index, record.RecordFunction, err)
+		}
+		w.safety.recordsSeen++
 	}
-
-	return nil
 }
 
 func (w *WMF) Size() (uint16, uint16) {

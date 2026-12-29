@@ -22,6 +22,7 @@ func TestNewWMFTestdata(t *testing.T) {
 			}
 		})
 	}
+	runP1SafetySuite(t)
 }
 
 func TestNewWMFRejectsInvalidInput(t *testing.T) {
