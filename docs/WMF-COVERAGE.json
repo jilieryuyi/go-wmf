@@ -663,7 +663,7 @@
     ],
     "conventions": {
       "language": "简体中文",
-      "status": "70 个常量记录中 49 个已注册 parser、META_EOF 由 parseRecords 特判、META_HEADER/META_PLACEABLE 由 parseHeader 解析；规范专有且未声明常量的 META_ESCAPE_ENHANCED_METAFILE 标为未实现；META_SETRELABS 按规范 2.3.5.21 标为规范允许忽略；其余未注册常量记录按未实现标注；无“完整支持”条目。",
+      "status": "70 个常量记录中 57 个已注册 parser、META_EOF 由 parseRecords 特判、META_HEADER/META_PLACEABLE 由 parseHeader 解析；规范专有且未声明常量的 META_ESCAPE_ENHANCED_METAFILE 标为未实现；META_SETRELABS 按规范 2.3.5.21 标为规范允许忽略；其余未注册常量记录按未实现标注；无“完整支持”条目。",
       "fields": "字段名/字节数/类型/描述来自 MS-WMF 2.3 页面；字节数 int 表示固定字节，\"variable\" 表示可变长；optional 依据字段描述以大小写敏感前缀 `An optional ` 判定。",
       "rules": "规则为页面正文中含 MUST/SHOULD/MAY 的句子（去掉 RecordFunction 生成句），变体子页规则归入父记录并以 variant 标注；lowercaseModal 为小写 must/should/may 句子。",
       "testRefs": "testRefs 的 direct-identifier 来自 go/ast 扫描 *_test.go 中 Test 函数体内 META_* 标识符；sample:<file> 表示该测试的 manifest samples 与该记录在样本 recordDistribution 中同时出现（HEADER/PLACEABLE 与带 samples 的测试关联）。",
@@ -681,7 +681,7 @@
   },
   "summaries": {
     "constants": 70,
-    "registeredParsers": 49,
+    "registeredParsers": 57,
     "unregisteredConstants": [
       "META_EOF",
       "META_REALIZEPALETTE",
@@ -690,20 +690,12 @@
       "META_RESIZEPALETTE",
       "META_DIBCREATEPATTERNBRUSH",
       "META_SETLAYOUT",
-      "META_OFFSETCLIPRGN",
-      "META_FILLREGION",
       "META_SETMAPPERFLAGS",
-      "META_FRAMEREGION",
       "META_ANIMATEPALETTE",
-      "META_EXTFLOODFILL",
       "META_STRETCHBLT",
-      "META_INVERTREGION",
-      "META_PAINTREGION",
-      "META_SELECTCLIPREGION",
       "META_BITBLT",
       "META_SETDIBTODEV",
-      "META_CREATEPATTERNBRUSH",
-      "META_CREATEREGION"
+      "META_CREATEPATTERNBRUSH"
     ],
     "recordPages": 73,
     "constantRecordPages": 70,
@@ -722,9 +714,9 @@
     "samples": 3,
     "tests": 11,
     "statusDistribution": {
-      "未实现": 20,
+      "未实现": 12,
       "规范允许忽略": 1,
-      "部分实现": 52
+      "部分实现": 60
     },
     "categoryDistribution": {
       "file-structure": 3,
@@ -755,14 +747,15 @@
       "structure": 23
     },
     "backendDistribution": {
-      "raster:不适用": 20,
-      "raster:忽略": 14,
-      "raster:支持": 20,
+      "raster:不适用": 12,
+      "raster:忽略": 11,
+      "raster:支持": 31,
       "raster:降级": 19,
-      "svg:不适用": 20,
-      "svg:忽略": 14,
-      "svg:支持": 26,
-      "svg:降级": 13
+      "svg:不适用": 12,
+      "svg:忽略": 11,
+      "svg:支持": 34,
+      "svg:降级": 13,
+      "svg:未接入": 3
     },
     "optionalFieldList": [
       {
@@ -5537,12 +5530,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETBKMODE_Record(wmf.go)（wmf.go:403），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETBKMODE_Record(wmf.go)（wmf.go:406），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 403,
+      "registerLine": 406,
       "parseFunc": "parseMETA_SETBKMODE_Record",
       "parseFile": "wmf.go",
-      "parseLine": 662,
+      "parseLine": 666,
       "analysis": {
         "devs": [],
         "writes": [
@@ -5642,12 +5635,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETMAPMODE_Record(wmf.go)（wmf.go:427），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETMAPMODE_Record(wmf.go)（wmf.go:430），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 427,
+      "registerLine": 430,
       "parseFunc": "parseMETA_SETMAPMODE_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1318,
+      "parseLine": 1322,
       "analysis": {
         "devs": [],
         "writes": [],
@@ -5736,12 +5729,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETROP2_Record(wmf.go)（wmf.go:434），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETROP2_Record(wmf.go)（wmf.go:437），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 434,
+      "registerLine": 437,
       "parseFunc": "parseMETA_SETROP2_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1393,
+      "parseLine": 1397,
       "analysis": {
         "devs": [],
         "writes": [],
@@ -5880,12 +5873,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETPOLYFILLMODE_Record(wmf.go)（wmf.go:435），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETPOLYFILLMODE_Record(wmf.go)（wmf.go:438），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 435,
+      "registerLine": 438,
       "parseFunc": "parseMETA_SETPOLYFILLMODE_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1435,
+      "parseLine": 1439,
       "analysis": {
         "devs": [],
         "writes": [
@@ -5981,12 +5974,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETSTRETCHBLTMODE_Record(wmf.go)（wmf.go:430），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETSTRETCHBLTMODE_Record(wmf.go)（wmf.go:433），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 430,
+      "registerLine": 433,
       "parseFunc": "parseMETA_SETSTRETCHBLTMODE_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1349,
+      "parseLine": 1353,
       "analysis": {
         "devs": [],
         "writes": [],
@@ -6053,12 +6046,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETTEXTCHAREXTRA_Record(wmf.go)（wmf.go:416），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETTEXTCHAREXTRA_Record(wmf.go)（wmf.go:419），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 416,
+      "registerLine": 419,
       "parseFunc": "parseMETA_SETTEXTCHAREXTRA_Record",
       "parseFile": "wmf.go",
-      "parseLine": 910,
+      "parseLine": 914,
       "analysis": {
         "devs": [],
         "writes": [],
@@ -6117,12 +6110,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_RESTOREDC_Record(wmf.go)（wmf.go:440），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_RESTOREDC_Record(wmf.go)（wmf.go:443），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 440,
+      "registerLine": 443,
       "parseFunc": "parseMETA_RESTOREDC_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1538,
+      "parseLine": 1542,
       "analysis": {
         "devs": [],
         "writes": [],
@@ -6444,12 +6437,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETBKCOLOR_Record(wmf.go)（wmf.go:404），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETBKCOLOR_Record(wmf.go)（wmf.go:407），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 404,
+      "registerLine": 407,
       "parseFunc": "parseMETA_SETBKCOLOR_Record",
       "parseFile": "wmf.go",
-      "parseLine": 717,
+      "parseLine": 721,
       "analysis": {
         "devs": [],
         "writes": [
@@ -6539,12 +6532,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETTEXTCOLOR_Record(wmf.go)（wmf.go:421），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETTEXTCOLOR_Record(wmf.go)（wmf.go:424），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 421,
+      "registerLine": 424,
       "parseFunc": "parseMETA_SETTEXTCOLOR_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1104,
+      "parseLine": 1108,
       "analysis": {
         "devs": [],
         "writes": [
@@ -6640,12 +6633,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_OFFSETVIEWPORTORG_Record(wmf.go)（wmf.go:448），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_OFFSETVIEWPORTORG_Record(wmf.go)（wmf.go:451），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 448,
+      "registerLine": 451,
       "parseFunc": "parseMETA_OFFSETVIEWPORTORG_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1776,
+      "parseLine": 1780,
       "analysis": {
         "devs": [],
         "writes": [
@@ -6714,12 +6707,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_LINETO_Record(wmf.go)（wmf.go:454），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_LINETO_Record(wmf.go)（wmf.go:457），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 454,
+      "registerLine": 457,
       "parseFunc": "parseMETA_LINETO_Record",
       "parseFile": "wmf.go",
-      "parseLine": 2069,
+      "parseLine": 2076,
       "analysis": {
         "devs": [
           "drawLine"
@@ -6799,12 +6792,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_MOVETO_Record(wmf.go)（wmf.go:422），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_MOVETO_Record(wmf.go)（wmf.go:425），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 422,
+      "registerLine": 425,
       "parseFunc": "parseMETA_MOVETO_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1126,
+      "parseLine": 1130,
       "analysis": {
         "devs": [],
         "writes": [
@@ -6880,21 +6873,29 @@
       "rules": [],
       "lowercaseModal": [],
       "variants": [],
-      "status": "未实现",
-      "statusBasis": "常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。",
-      "parserRegistered": false,
-      "registerLine": null,
-      "parseFunc": null,
-      "parseFile": null,
-      "parseLine": null,
-      "analysis": null,
+      "status": "部分实现",
+      "statusBasis": "已注册 parser parseMETA_OFFSETCLIPRGN_Record(p4_region.go)（wmf.go:583），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "parserRegistered": true,
+      "registerLine": 583,
+      "parseFunc": "parseMETA_OFFSETCLIPRGN_Record",
+      "parseFile": "p4_region.go",
+      "parseLine": 600,
+      "analysis": {
+        "devs": [],
+        "writes": [],
+        "errs": [],
+        "calls": [],
+        "structs": [
+          "META_OFFSETCLIPRGN_Record"
+        ]
+      },
       "testRefs": [],
       "backend": {
-        "raster": "不适用",
-        "svg": "不适用"
+        "raster": "支持",
+        "svg": "支持"
       },
       "gaps": [
-        "未实现：常量已声明但未注册 parser（P4）",
+        "仅平移当前剪裁区域：无剪裁时以设备画布边界为基准，偏移量按当前映射换算为设备单位，平移后越出画布的部分不截断（P4）",
         "无直接或样本测试证据"
       ],
       "pageUpdatedAt": "2024-04-23"
@@ -6943,21 +6944,31 @@
       "rules": [],
       "lowercaseModal": [],
       "variants": [],
-      "status": "未实现",
-      "statusBasis": "常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。",
-      "parserRegistered": false,
-      "registerLine": null,
-      "parseFunc": null,
-      "parseFile": null,
-      "parseLine": null,
-      "analysis": null,
+      "status": "部分实现",
+      "statusBasis": "已注册 parser parseMETA_FILLREGION_Record(p4_region.go)（wmf.go:584），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "parserRegistered": true,
+      "registerLine": 584,
+      "parseFunc": "parseMETA_FILLREGION_Record",
+      "parseFile": "p4_region.go",
+      "parseLine": 618,
+      "analysis": {
+        "devs": [
+          "fillRegion"
+        ],
+        "writes": [],
+        "errs": [],
+        "calls": [],
+        "structs": [
+          "META_FILLREGION_Record"
+        ]
+      },
       "testRefs": [],
       "backend": {
-        "raster": "不适用",
-        "svg": "不适用"
+        "raster": "支持",
+        "svg": "支持"
       },
       "gaps": [
-        "未实现：常量已声明但未注册 parser（P4）",
+        "Region 以水平带-区间建模，仅支持轴对齐区域；填充使用显式 Brush 对象并受当前剪裁约束；Raster 按像素中心规则填充，SVG/RenderBackend 依赖实现 ClipDevice/HatchFillDevice 的设备，缺失时显式报错（P4）",
         "无直接或样本测试证据"
       ],
       "pageUpdatedAt": "2024-04-23"
@@ -7056,9 +7067,9 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SELECTPALETTE_Record(records_draw.go)（wmf.go:465），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SELECTPALETTE_Record(records_draw.go)（wmf.go:468），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 465,
+      "registerLine": 468,
       "parseFunc": "parseMETA_SELECTPALETTE_Record",
       "parseFile": "records_draw.go",
       "parseLine": 156,
@@ -7138,12 +7149,12 @@
       ],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_POLYGON_Record(wmf.go)（wmf.go:441），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_POLYGON_Record(wmf.go)（wmf.go:444），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 441,
+      "registerLine": 444,
       "parseFunc": "parseMETA_POLYGON_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1567,
+      "parseLine": 1571,
       "analysis": {
         "devs": [
           "drawPolygon"
@@ -7220,12 +7231,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_POLYLINE_Record(wmf.go)（wmf.go:443），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_POLYLINE_Record(wmf.go)（wmf.go:446），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 443,
+      "registerLine": 446,
       "parseFunc": "parseMETA_POLYLINE_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1644,
+      "parseLine": 1648,
       "analysis": {
         "devs": [
           "polyline"
@@ -7302,12 +7313,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETTEXTJUSTIFICATION_Record(records_draw.go)（wmf.go:468），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETTEXTJUSTIFICATION_Record(records_draw.go)（wmf.go:471），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 468,
+      "registerLine": 471,
       "parseFunc": "parseMETA_SETTEXTJUSTIFICATION_Record",
       "parseFile": "records_draw.go",
-      "parseLine": 232,
+      "parseLine": 231,
       "analysis": {
         "devs": [],
         "writes": [
@@ -7376,12 +7387,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETWINDOWORG_Record(wmf.go)（wmf.go:406），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETWINDOWORG_Record(wmf.go)（wmf.go:409），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 406,
+      "registerLine": 409,
       "parseFunc": "parseMETA_SETWINDOWORG_Record",
       "parseFile": "wmf.go",
-      "parseLine": 803,
+      "parseLine": 807,
       "analysis": {
         "devs": [],
         "writes": [
@@ -7503,12 +7514,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETWINDOWEXT_Record(wmf.go)（wmf.go:407），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETWINDOWEXT_Record(wmf.go)（wmf.go:410），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 407,
+      "registerLine": 410,
       "parseFunc": "parseMETA_SETWINDOWEXT_Record",
       "parseFile": "wmf.go",
-      "parseLine": 826,
+      "parseLine": 830,
       "analysis": {
         "devs": [],
         "writes": [
@@ -7630,12 +7641,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETVIEWPORTORG_Record(wmf.go)（wmf.go:445），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETVIEWPORTORG_Record(wmf.go)（wmf.go:448），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 445,
+      "registerLine": 448,
       "parseFunc": "parseMETA_SETVIEWPORTORG_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1717,
+      "parseLine": 1721,
       "analysis": {
         "devs": [],
         "writes": [
@@ -7704,12 +7715,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETVIEWPORTEXT_Record(wmf.go)（wmf.go:446），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETVIEWPORTEXT_Record(wmf.go)（wmf.go:449），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 446,
+      "registerLine": 449,
       "parseFunc": "parseMETA_SETVIEWPORTEXT_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1736,
+      "parseLine": 1740,
       "analysis": {
         "devs": [],
         "writes": [
@@ -7781,12 +7792,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_OFFSETWINDOWORG_Record(wmf.go)（wmf.go:447），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_OFFSETWINDOWORG_Record(wmf.go)（wmf.go:450），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 447,
+      "registerLine": 450,
       "parseFunc": "parseMETA_OFFSETWINDOWORG_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1757,
+      "parseLine": 1761,
       "analysis": {
         "devs": [],
         "writes": [
@@ -7869,12 +7880,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SCALEWINDOWEXT_Record(wmf.go)（wmf.go:449），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SCALEWINDOWEXT_Record(wmf.go)（wmf.go:452），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 449,
+      "registerLine": 452,
       "parseFunc": "parseMETA_SCALEWINDOWEXT_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1798,
+      "parseLine": 1802,
       "analysis": {
         "devs": [],
         "writes": [
@@ -7958,12 +7969,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SCALEVIEWPORTEXT_Record(wmf.go)（wmf.go:450），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SCALEVIEWPORTEXT_Record(wmf.go)（wmf.go:453），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 450,
+      "registerLine": 453,
       "parseFunc": "parseMETA_SCALEVIEWPORTEXT_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1838,
+      "parseLine": 1842,
       "analysis": {
         "devs": [],
         "writes": [
@@ -8049,12 +8060,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_EXCLUDECLIPRECT_Record(records_draw.go)（wmf.go:467），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_EXCLUDECLIPRECT_Record(records_draw.go)（wmf.go:470），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 467,
+      "registerLine": 470,
       "parseFunc": "parseMETA_EXCLUDECLIPRECT_Record",
       "parseFile": "records_draw.go",
-      "parseLine": 216,
+      "parseLine": 213,
       "analysis": {
         "devs": [],
         "writes": [],
@@ -8066,8 +8077,8 @@
       },
       "testRefs": [],
       "backend": {
-        "raster": "忽略",
-        "svg": "忽略"
+        "raster": "支持",
+        "svg": "支持"
       },
       "gaps": [
         "仅读取未更新 clip（源码注释明确未建模差集）（P4）",
@@ -8134,17 +8145,15 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_INTERSECTCLIPRECT_Record(records_draw.go)（wmf.go:466），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_INTERSECTCLIPRECT_Record(records_draw.go)（wmf.go:469），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 466,
+      "registerLine": 469,
       "parseFunc": "parseMETA_INTERSECTCLIPRECT_Record",
       "parseFile": "records_draw.go",
       "parseLine": 191,
       "analysis": {
         "devs": [],
-        "writes": [
-          "clip"
-        ],
+        "writes": [],
         "errs": [],
         "calls": [],
         "structs": [
@@ -8153,11 +8162,11 @@
       },
       "testRefs": [],
       "backend": {
-        "raster": "忽略",
-        "svg": "忽略"
+        "raster": "支持",
+        "svg": "支持"
       },
       "gaps": [
-        "clip 仅以单 Rect 建模，且 Raster/SVG 后端未应用剪裁（P4）",
+        "已实现区域交集；首次（剪裁为 nil）直接取该矩形而不与画布取交；Raster 全部绘制遵守剪裁，SVG/RenderBackend 依赖实现 ClipDevice 的设备，缺失时显式报错（P4）",
         "无直接或样本测试证据"
       ],
       "pageUpdatedAt": "2019-02-14"
@@ -8221,12 +8230,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_ELLIPSE_Record(wmf.go)（wmf.go:442），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_ELLIPSE_Record(wmf.go)（wmf.go:445），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 442,
+      "registerLine": 445,
       "parseFunc": "parseMETA_ELLIPSE_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1624,
+      "parseLine": 1628,
       "analysis": {
         "devs": [
           "drawEllipse"
@@ -8309,14 +8318,16 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_FLOODFILL_Record(wmf.go)（wmf.go:451），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_FLOODFILL_Record(wmf.go)（wmf.go:454），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 451,
+      "registerLine": 454,
       "parseFunc": "parseMETA_FLOODFILL_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1876,
+      "parseLine": 1880,
       "analysis": {
-        "devs": [],
+        "devs": [
+          "floodFill"
+        ],
         "writes": [],
         "errs": [],
         "calls": [],
@@ -8326,11 +8337,11 @@
       },
       "testRefs": [],
       "backend": {
-        "raster": "忽略",
-        "svg": "忽略"
+        "raster": "支持",
+        "svg": "未接入"
       },
       "gaps": [
-        "仅解析记录，无执行分支（P4）",
+        "仅 Raster 执行，SVG/RenderBackend 显式报错；4 邻域 DFS，seen 占 w*h 内存；BORDER 语义下任意非 ColorRef 像素均可填充；透明阴影画刷命中的像素不写入但仍继续扩散；使用 DC 当前画刷，剪裁外不可穿越（P4）",
         "无直接或样本测试证据"
       ],
       "pageUpdatedAt": "2024-04-23"
@@ -8393,21 +8404,31 @@
       "rules": [],
       "lowercaseModal": [],
       "variants": [],
-      "status": "未实现",
-      "statusBasis": "常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。",
-      "parserRegistered": false,
-      "registerLine": null,
-      "parseFunc": null,
-      "parseFile": null,
-      "parseLine": null,
-      "analysis": null,
+      "status": "部分实现",
+      "statusBasis": "已注册 parser parseMETA_FRAMEREGION_Record(p4_region.go)（wmf.go:585），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "parserRegistered": true,
+      "registerLine": 585,
+      "parseFunc": "parseMETA_FRAMEREGION_Record",
+      "parseFile": "p4_region.go",
+      "parseLine": 648,
+      "analysis": {
+        "devs": [
+          "frameRegion"
+        ],
+        "writes": [],
+        "errs": [],
+        "calls": [],
+        "structs": [
+          "META_FRAMEREGION_Record"
+        ]
+      },
       "testRefs": [],
       "backend": {
-        "raster": "不适用",
-        "svg": "不适用"
+        "raster": "支持",
+        "svg": "支持"
       },
       "gaps": [
-        "未实现：常量已声明但未注册 parser（P4）",
+        "内侧边框以区域减去轴向矩形结构元形态学腐蚀近似，不是任意形状的等宽内描边；Width/Height 取绝对值并按映射换算为设备尺度；使用显式 Brush，仅支持轴对齐区域（P4）",
         "无直接或样本测试证据"
       ],
       "pageUpdatedAt": "2024-04-23"
@@ -8557,12 +8578,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_TEXTOUT_Record(records_draw.go)（wmf.go:419），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_TEXTOUT_Record(records_draw.go)（wmf.go:422），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 419,
+      "registerLine": 422,
       "parseFunc": "parseMETA_TEXTOUT_Record",
       "parseFile": "records_draw.go",
-      "parseLine": 466,
+      "parseLine": 465,
       "analysis": {
         "devs": [
           "drawText"
@@ -8630,12 +8651,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_POLYPOLYGON_Record(wmf.go)（wmf.go:453），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_POLYPOLYGON_Record(wmf.go)（wmf.go:456），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 453,
+      "registerLine": 456,
       "parseFunc": "parseMETA_POLYPOLYGON_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1987,
+      "parseLine": 1994,
       "analysis": {
         "devs": [
           "drawPolypolygon"
@@ -8725,21 +8746,31 @@
       ],
       "lowercaseModal": [],
       "variants": [],
-      "status": "未实现",
-      "statusBasis": "常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。",
-      "parserRegistered": false,
-      "registerLine": null,
-      "parseFunc": null,
-      "parseFile": null,
-      "parseLine": null,
-      "analysis": null,
+      "status": "部分实现",
+      "statusBasis": "已注册 parser parseMETA_EXTFLOODFILL_Record(p4_region.go)（wmf.go:586），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "parserRegistered": true,
+      "registerLine": 586,
+      "parseFunc": "parseMETA_EXTFLOODFILL_Record",
+      "parseFile": "p4_region.go",
+      "parseLine": 678,
+      "analysis": {
+        "devs": [
+          "extFloodFill"
+        ],
+        "writes": [],
+        "errs": [],
+        "calls": [],
+        "structs": [
+          "META_EXTFLOODFILL_Record"
+        ]
+      },
       "testRefs": [],
       "backend": {
-        "raster": "不适用",
-        "svg": "不适用"
+        "raster": "支持",
+        "svg": "未接入"
       },
       "gaps": [
-        "未实现：常量已声明但未注册 parser（P4）",
+        "仅支持 Mode 0（FLOODFILLBORDER）与 1（FLOODFILLSURFACE），其他取值兼容模式记诊断不绘制、严格模式返回 *RecordError；仅 Raster 执行，SVG/RenderBackend 显式报错；4 邻域 DFS，seen 占 w*h 内存；透明阴影画刷命中的像素不写入但仍继续扩散；使用 DC 当前画刷，剪裁外不可穿越（P4）",
         "无直接或样本测试证据"
       ],
       "pageUpdatedAt": "2024-04-23"
@@ -8803,12 +8834,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_RECTANGLE_Record(wmf.go)（wmf.go:444），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_RECTANGLE_Record(wmf.go)（wmf.go:447），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 444,
+      "registerLine": 447,
       "parseFunc": "parseMETA_RECTANGLE_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1697,
+      "parseLine": 1701,
       "analysis": {
         "devs": [
           "drawRectangle"
@@ -8908,9 +8939,9 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETPIXEL_Record(records_draw.go)（wmf.go:461），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETPIXEL_Record(records_draw.go)（wmf.go:464），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 461,
+      "registerLine": 464,
       "parseFunc": "parseMETA_SETPIXEL_Record",
       "parseFile": "records_draw.go",
       "parseLine": 118,
@@ -9013,9 +9044,9 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_ROUNDRECT_Record(records_draw.go)（wmf.go:460），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_ROUNDRECT_Record(records_draw.go)（wmf.go:463），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 460,
+      "registerLine": 463,
       "parseFunc": "parseMETA_ROUNDRECT_Record",
       "parseFile": "records_draw.go",
       "parseLine": 99,
@@ -9119,9 +9150,9 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_PATBLT_Record(records_draw.go)（wmf.go:462），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_PATBLT_Record(records_draw.go)（wmf.go:465），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 462,
+      "registerLine": 465,
       "parseFunc": "parseMETA_PATBLT_Record",
       "parseFile": "records_draw.go",
       "parseLine": 139,
@@ -9184,12 +9215,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SAVEDC_Record(wmf.go)（wmf.go:426），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SAVEDC_Record(wmf.go)（wmf.go:429），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 426,
+      "registerLine": 429,
       "parseFunc": "parseMETA_SAVEDC_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1292,
+      "parseLine": 1296,
       "analysis": {
         "devs": [],
         "writes": [],
@@ -9306,9 +9337,9 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_PIE_Record(records_draw.go)（wmf.go:459），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_PIE_Record(records_draw.go)（wmf.go:462），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 459,
+      "registerLine": 462,
       "parseFunc": "parseMETA_PIE_Record",
       "parseFile": "records_draw.go",
       "parseLine": 77,
@@ -9655,12 +9686,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_ESCAPE_Record(wmf.go)（wmf.go:412），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_ESCAPE_Record(wmf.go)（wmf.go:415），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 412,
+      "registerLine": 415,
       "parseFunc": "parseMETA_ESCAPE_Record",
       "parseFile": "wmf.go",
-      "parseLine": 853,
+      "parseLine": 857,
       "analysis": {
         "devs": [],
         "writes": [],
@@ -9747,21 +9778,31 @@
       "rules": [],
       "lowercaseModal": [],
       "variants": [],
-      "status": "未实现",
-      "statusBasis": "常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。",
-      "parserRegistered": false,
-      "registerLine": null,
-      "parseFunc": null,
-      "parseFile": null,
-      "parseLine": null,
-      "analysis": null,
+      "status": "部分实现",
+      "statusBasis": "已注册 parser parseMETA_INVERTREGION_Record(p4_region.go)（wmf.go:587），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "parserRegistered": true,
+      "registerLine": 587,
+      "parseFunc": "parseMETA_INVERTREGION_Record",
+      "parseFile": "p4_region.go",
+      "parseLine": 701,
+      "analysis": {
+        "devs": [
+          "invertRegion"
+        ],
+        "writes": [],
+        "errs": [],
+        "calls": [],
+        "structs": [
+          "META_INVERTREGION_Record"
+        ]
+      },
       "testRefs": [],
       "backend": {
-        "raster": "不适用",
-        "svg": "不适用"
+        "raster": "支持",
+        "svg": "未接入"
       },
       "gaps": [
-        "未实现：常量已声明但未注册 parser（P4）",
+        "仅 Raster 执行（逐像素 RGB 反相并保留 Alpha，不使用画刷）；SVG/RenderBackend 显式报错（P4）",
         "无直接或样本测试证据"
       ],
       "pageUpdatedAt": "2024-04-23"
@@ -9803,21 +9844,31 @@
       "rules": [],
       "lowercaseModal": [],
       "variants": [],
-      "status": "未实现",
-      "statusBasis": "常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。",
-      "parserRegistered": false,
-      "registerLine": null,
-      "parseFunc": null,
-      "parseFile": null,
-      "parseLine": null,
-      "analysis": null,
+      "status": "部分实现",
+      "statusBasis": "已注册 parser parseMETA_PAINTREGION_Record(p4_region.go)（wmf.go:588），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "parserRegistered": true,
+      "registerLine": 588,
+      "parseFunc": "parseMETA_PAINTREGION_Record",
+      "parseFile": "p4_region.go",
+      "parseLine": 724,
+      "analysis": {
+        "devs": [
+          "paintRegion"
+        ],
+        "writes": [],
+        "errs": [],
+        "calls": [],
+        "structs": [
+          "META_PAINTREGION_Record"
+        ]
+      },
       "testRefs": [],
       "backend": {
-        "raster": "不适用",
-        "svg": "不适用"
+        "raster": "支持",
+        "svg": "支持"
       },
       "gaps": [
-        "未实现：常量已声明但未注册 parser（P4）",
+        "使用 DC 当前画刷（BS_NULL 不绘制，默认未设画刷时不填充）；轴对齐区域与剪裁限制同 META_FILLREGION（P4）",
         "无直接或样本测试证据"
       ],
       "pageUpdatedAt": "2024-04-23"
@@ -9859,21 +9910,31 @@
       "rules": [],
       "lowercaseModal": [],
       "variants": [],
-      "status": "未实现",
-      "statusBasis": "常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。",
-      "parserRegistered": false,
-      "registerLine": null,
-      "parseFunc": null,
-      "parseFile": null,
-      "parseLine": null,
-      "analysis": null,
+      "status": "部分实现",
+      "statusBasis": "已注册 parser parseMETA_SELECTCLIPREGION_Record(p4_region.go)（wmf.go:589），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "parserRegistered": true,
+      "registerLine": 589,
+      "parseFunc": "parseMETA_SELECTCLIPREGION_Record",
+      "parseFile": "p4_region.go",
+      "parseLine": 747,
+      "analysis": {
+        "devs": [],
+        "writes": [
+          "clip"
+        ],
+        "errs": [],
+        "calls": [],
+        "structs": [
+          "META_SELECTCLIPREGION_Record"
+        ]
+      },
       "testRefs": [],
       "backend": {
-        "raster": "不适用",
-        "svg": "不适用"
+        "raster": "支持",
+        "svg": "支持"
       },
       "gaps": [
-        "未实现：常量已声明但未注册 parser；Region/Clip 语义缺失（P4）",
+        "槽 0 清除剪裁（selectedRegion=-1）；越界或非 Region 对象在兼容模式记诊断、严格模式返回错误且不改现有剪裁；区域以逻辑坐标存储，绘制时按当前映射转换；META_SELECTOBJECT 不接受 Region，选中剪裁区域后 META_DELETEOBJECT 拒绝删除；SVG/RenderBackend 依赖设备实现 ClipDevice，缺失时显式报错（P4）",
         "无直接或样本测试证据"
       ],
       "pageUpdatedAt": "2024-04-23"
@@ -9924,12 +9985,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SELECTOBJECT_Record(wmf.go)（wmf.go:424），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SELECTOBJECT_Record(wmf.go)（wmf.go:427），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 424,
+      "registerLine": 427,
       "parseFunc": "parseMETA_SELECTOBJECT_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1202,
+      "parseLine": 1206,
       "analysis": {
         "devs": [],
         "writes": [
@@ -10070,12 +10131,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_SETTEXTALIGN_Record(wmf.go)（wmf.go:405），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_SETTEXTALIGN_Record(wmf.go)（wmf.go:408），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 405,
+      "registerLine": 408,
       "parseFunc": "parseMETA_SETTEXTALIGN_Record",
       "parseFile": "wmf.go",
-      "parseLine": 741,
+      "parseLine": 745,
       "analysis": {
         "devs": [],
         "writes": [
@@ -10208,9 +10269,9 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_ARC_Record(records_draw.go)（wmf.go:457），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_ARC_Record(records_draw.go)（wmf.go:460），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 457,
+      "registerLine": 460,
       "parseFunc": "parseMETA_ARC_Record",
       "parseFile": "records_draw.go",
       "parseLine": 29,
@@ -10328,9 +10389,9 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_CHORD_Record(records_draw.go)（wmf.go:458），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_CHORD_Record(records_draw.go)（wmf.go:461），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 458,
+      "registerLine": 461,
       "parseFunc": "parseMETA_CHORD_Record",
       "parseFile": "records_draw.go",
       "parseLine": 53,
@@ -10678,12 +10739,12 @@
       ],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_EXTTEXTOUT_Record(wmf.go)（wmf.go:418），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_EXTTEXTOUT_Record(wmf.go)（wmf.go:421），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 418,
+      "registerLine": 421,
       "parseFunc": "parseMETA_EXTTEXTOUT_Record",
       "parseFile": "wmf.go",
-      "parseLine": 971,
+      "parseLine": 975,
       "analysis": {
         "devs": [
           "drawText"
@@ -11061,12 +11122,12 @@
         }
       ],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_DIBBITBLT_Record(records_draw.go)（wmf.go:464），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_DIBBITBLT_Record(records_draw.go)（wmf.go:467），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 464,
+      "registerLine": 467,
       "parseFunc": "parseMETA_DIBBITBLT_Record",
       "parseFile": "records_draw.go",
-      "parseLine": 368,
+      "parseLine": 367,
       "analysis": {
         "devs": [
           "bmpDraw",
@@ -11317,12 +11378,12 @@
         }
       ],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_DIBSTRETCHBLT_Record(records_draw.go)（wmf.go:463），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_DIBSTRETCHBLT_Record(records_draw.go)（wmf.go:466），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 463,
+      "registerLine": 466,
       "parseFunc": "parseMETA_DIBSTRETCHBLT_Record",
       "parseFile": "records_draw.go",
-      "parseLine": 276,
+      "parseLine": 275,
       "analysis": {
         "devs": [
           "bmpDraw",
@@ -11478,12 +11539,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_STRETCHDIB_Record(wmf.go)（wmf.go:455），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_STRETCHDIB_Record(wmf.go)（wmf.go:458），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 455,
+      "registerLine": 458,
       "parseFunc": "parseMETA_STRETCHDIB_Record",
       "parseFile": "wmf.go",
-      "parseLine": 2232,
+      "parseLine": 2239,
       "analysis": {
         "devs": [
           "bmpDraw"
@@ -11551,12 +11612,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_DELETEOBJECT_Record(wmf.go)（wmf.go:425），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_DELETEOBJECT_Record(wmf.go)（wmf.go:428），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 425,
+      "registerLine": 428,
       "parseFunc": "parseMETA_DELETEOBJECT_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1255,
+      "parseLine": 1259,
       "analysis": {
         "devs": [],
         "writes": [],
@@ -11652,12 +11713,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_CREATEPALETTE_Record(wmf.go)（wmf.go:452），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_CREATEPALETTE_Record(wmf.go)（wmf.go:455），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 452,
+      "registerLine": 455,
       "parseFunc": "parseMETA_CREATEPALETTE_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1924,
+      "parseLine": 1931,
       "analysis": {
         "devs": [],
         "writes": [],
@@ -11818,12 +11879,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_CREATEPENINDIRECT_Record(wmf.go)（wmf.go:437），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_CREATEPENINDIRECT_Record(wmf.go)（wmf.go:440），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 437,
+      "registerLine": 440,
       "parseFunc": "parseMETA_CREATEPENINDIRECT_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1508,
+      "parseLine": 1512,
       "analysis": {
         "devs": [],
         "writes": [
@@ -11907,12 +11968,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_CREATEFONTINDIRECT_Record(wmf.go)（wmf.go:423），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_CREATEFONTINDIRECT_Record(wmf.go)（wmf.go:426），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 423,
+      "registerLine": 426,
       "parseFunc": "parseMETA_CREATEFONTINDIRECT_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1177,
+      "parseLine": 1181,
       "analysis": {
         "devs": [],
         "writes": [
@@ -12011,12 +12072,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "已注册 parser parseMETA_CREATEBRUSHINDIRECT_Record(wmf.go)（wmf.go:436），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "statusBasis": "已注册 parser parseMETA_CREATEBRUSHINDIRECT_Record(wmf.go)（wmf.go:439），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
       "parserRegistered": true,
-      "registerLine": 436,
+      "registerLine": 439,
       "parseFunc": "parseMETA_CREATEBRUSHINDIRECT_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1482,
+      "parseLine": 1486,
       "analysis": {
         "devs": [],
         "writes": [
@@ -12091,21 +12152,31 @@
       "rules": [],
       "lowercaseModal": [],
       "variants": [],
-      "status": "未实现",
-      "statusBasis": "常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。",
-      "parserRegistered": false,
-      "registerLine": null,
-      "parseFunc": null,
-      "parseFile": null,
-      "parseLine": null,
-      "analysis": null,
+      "status": "部分实现",
+      "statusBasis": "已注册 parser parseMETA_CREATEREGION_Record(p4_region.go)（wmf.go:590），但字段/语义与后端能力仅部分覆盖；差异见 gaps。",
+      "parserRegistered": true,
+      "registerLine": 590,
+      "parseFunc": "parseMETA_CREATEREGION_Record",
+      "parseFile": "p4_region.go",
+      "parseLine": 777,
+      "analysis": {
+        "devs": [],
+        "writes": [],
+        "errs": [],
+        "calls": [
+          "w.addObj"
+        ],
+        "structs": [
+          "META_CREATEREGION_Record"
+        ]
+      },
       "testRefs": [],
       "backend": {
-        "raster": "不适用",
-        "svg": "不适用"
+        "raster": "支持",
+        "svg": "支持"
       },
       "gaps": [
-        "未实现：常量已声明但未注册 parser；Region 对象与区域语义完全缺失（P4）",
+        "解析 Region/Scan 对象为水平带并存入对象表；未校验 RegionSize/MaxScan/BoundingRect/NextInChain/ObjectCount，非零 ObjectType、负 ScanCount、奇数 Count、Count2 不匹配、坐标数超 MaxPoints、扫描段超 payload 时记诊断（严格模式报错）；Bottom<=Top 或 right<=left 的扫描段被忽略；仅轴对齐水平带近似（P4）",
         "无直接或样本测试证据"
       ],
       "pageUpdatedAt": "2019-02-14"
@@ -12864,7 +12935,7 @@
       ],
       "phase": "P4",
       "category": "region-clip",
-      "text": "未实现：常量已声明但未注册 parser（P4）"
+      "text": "仅平移当前剪裁区域：无剪裁时以设备画布边界为基准，偏移量按当前映射换算为设备单位，平移后越出画布的部分不截断（P4）"
     },
     {
       "records": [
@@ -12880,7 +12951,7 @@
       ],
       "phase": "P4",
       "category": "region-clip",
-      "text": "未实现：常量已声明但未注册 parser（P4）"
+      "text": "Region 以水平带-区间建模，仅支持轴对齐区域；填充使用显式 Brush 对象并受当前剪裁约束；Raster 按像素中心规则填充，SVG/RenderBackend 依赖实现 ClipDevice/HatchFillDevice 的设备，缺失时显式报错（P4）"
     },
     {
       "records": [
@@ -13128,7 +13199,7 @@
       ],
       "phase": "P4",
       "category": "region-clip",
-      "text": "clip 仅以单 Rect 建模，且 Raster/SVG 后端未应用剪裁（P4）"
+      "text": "已实现区域交集；首次（剪裁为 nil）直接取该矩形而不与画布取交；Raster 全部绘制遵守剪裁，SVG/RenderBackend 依赖实现 ClipDevice 的设备，缺失时显式报错（P4）"
     },
     {
       "records": [
@@ -13152,7 +13223,7 @@
       ],
       "phase": "P3",
       "category": "geometry",
-      "text": "仅解析记录，无执行分支（P4）"
+      "text": "仅 Raster 执行，SVG/RenderBackend 显式报错；4 邻域 DFS，seen 占 w*h 内存；BORDER 语义下任意非 ColorRef 像素均可填充；透明阴影画刷命中的像素不写入但仍继续扩散；使用 DC 当前画刷，剪裁外不可穿越（P4）"
     },
     {
       "records": [
@@ -13168,7 +13239,7 @@
       ],
       "phase": "P4",
       "category": "region-clip",
-      "text": "未实现：常量已声明但未注册 parser（P4）"
+      "text": "内侧边框以区域减去轴向矩形结构元形态学腐蚀近似，不是任意形状的等宽内描边；Width/Height 取绝对值并按映射换算为设备尺度；使用显式 Brush，仅支持轴对齐区域（P4）"
     },
     {
       "records": [
@@ -13248,7 +13319,7 @@
       ],
       "phase": "P3",
       "category": "geometry",
-      "text": "未实现：常量已声明但未注册 parser（P4）"
+      "text": "仅支持 Mode 0（FLOODFILLBORDER）与 1（FLOODFILLSURFACE），其他取值兼容模式记诊断不绘制、严格模式返回 *RecordError；仅 Raster 执行，SVG/RenderBackend 显式报错；4 邻域 DFS，seen 占 w*h 内存；透明阴影画刷命中的像素不写入但仍继续扩散；使用 DC 当前画刷，剪裁外不可穿越（P4）"
     },
     {
       "records": [
@@ -13376,7 +13447,7 @@
       ],
       "phase": "P4",
       "category": "region-clip",
-      "text": "未实现：常量已声明但未注册 parser（P4）"
+      "text": "仅 Raster 执行（逐像素 RGB 反相并保留 Alpha，不使用画刷）；SVG/RenderBackend 显式报错（P4）"
     },
     {
       "records": [
@@ -13392,7 +13463,7 @@
       ],
       "phase": "P4",
       "category": "region-clip",
-      "text": "未实现：常量已声明但未注册 parser（P4）"
+      "text": "使用 DC 当前画刷（BS_NULL 不绘制，默认未设画刷时不填充）；轴对齐区域与剪裁限制同 META_FILLREGION（P4）"
     },
     {
       "records": [
@@ -13408,7 +13479,7 @@
       ],
       "phase": "P2",
       "category": "object-management",
-      "text": "未实现：常量已声明但未注册 parser；Region/Clip 语义缺失（P4）"
+      "text": "槽 0 清除剪裁（selectedRegion=-1）；越界或非 Region 对象在兼容模式记诊断、严格模式返回错误且不改现有剪裁；区域以逻辑坐标存储，绘制时按当前映射转换；META_SELECTOBJECT 不接受 Region，选中剪裁区域后 META_DELETEOBJECT 拒绝删除；SVG/RenderBackend 依赖设备实现 ClipDevice，缺失时显式报错（P4）"
     },
     {
       "records": [
@@ -13728,7 +13799,7 @@
       ],
       "phase": "P2",
       "category": "object-management",
-      "text": "未实现：常量已声明但未注册 parser；Region 对象与区域语义完全缺失（P4）"
+      "text": "解析 Region/Scan 对象为水平带并存入对象表；未校验 RegionSize/MaxScan/BoundingRect/NextInChain/ObjectCount，非零 ObjectType、负 ScanCount、奇数 Count、Count2 不匹配、坐标数超 MaxPoints、扫描段超 payload 时记诊断（严格模式报错）；Bottom<=Top 或 right<=left 的扫描段被忽略；仅轴对齐水平带近似（P4）"
     },
     {
       "records": [
@@ -13826,7 +13897,7 @@
     {
       "id": "G8",
       "phase": "P4",
-      "description": "Region/Clip 缺失：Region 对象与区域操作未实现，clip 仅单 Rect 且后端未应用"
+      "description": "Region/Clip 已实现水平带区域几何与后端剪裁；仍为轴对齐区域近似，Raster 像素反转/漫水填充在 SVG 未接入，畸形 Region 头部字段校验不完整"
     },
     {
       "id": "G9",

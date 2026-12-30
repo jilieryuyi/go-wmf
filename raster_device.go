@@ -18,6 +18,11 @@ type RasterDevice struct {
 	maxH   float64
 	width  int
 	height int
+
+	// 剪裁状态缓存（P4）：指针变化即视为剪裁变更。
+	clip        *p4Region
+	clipApplied *p4Region
+	clipSet     bool
 }
 
 func NewRasterDevice(maxW, maxH float64) *RasterDevice {
@@ -66,6 +71,9 @@ func (d *RasterDevice) deviceBegin(w *WMF) {
 	}
 	d.width, d.height = wi, hi
 	d.img = image.NewRGBA(image.Rect(0, 0, wi, hi))
+	d.clip = nil
+	d.clipApplied = nil
+	d.clipSet = false
 	draw.Draw(d.img, d.img.Bounds(), &image.Uniform{C: color.White}, image.Point{}, draw.Src)
 }
 
@@ -73,6 +81,25 @@ func (d *RasterDevice) deviceBegin(w *WMF) {
 func (d *RasterDevice) UsesFitScale() bool { return true }
 
 func (d *RasterDevice) deviceEnd() {}
+
+// useClip 把 DC 当前剪裁同步到光栅设备；为 nil 表示不剪裁。
+func (d *RasterDevice) useClip(w *WMF) {
+	clip := w.dc.clip
+	if d.clipSet && d.clipApplied == clip {
+		return
+	}
+	d.clipSet = true
+	d.clipApplied = clip
+	d.clip = clip
+}
+
+// clipAllows 按像素中心判断该像素是否在剪裁区域内。
+func (d *RasterDevice) clipAllows(x, y int) bool {
+	if d.clip == nil {
+		return true
+	}
+	return d.clip.containsPoint(float64(x)+0.5, float64(y)+0.5)
+}
 
 // absPoints converts record points from logical units to device pixels.
 func (d *RasterDevice) absPoints(w *WMF, pts []PointS) []p3Point {
@@ -129,6 +156,7 @@ func (d *RasterDevice) ellipseRing(w *WMF, left, top, right, bottom int16) []p3P
 }
 
 func (d *RasterDevice) drawEllipse(w *WMF, record META_ELLIPSE_Record) {
+	d.useClip(w)
 	if d.img == nil {
 		return
 	}
@@ -141,6 +169,7 @@ func (d *RasterDevice) drawEllipse(w *WMF, record META_ELLIPSE_Record) {
 }
 
 func (d *RasterDevice) drawLine(w *WMF, record META_LINETO_Record) {
+	d.useClip(w)
 	x1 := w.toAbsoluteX(w.dc.currentX)
 	y1 := w.toAbsoluteY(w.dc.currentY)
 	x2 := w.toAbsoluteX(float64(record.X))
@@ -151,6 +180,7 @@ func (d *RasterDevice) drawLine(w *WMF, record META_LINETO_Record) {
 }
 
 func (d *RasterDevice) polyline(w *WMF, record META_POLYLINE_Record) {
+	d.useClip(w)
 	if len(record.APoints) < 2 {
 		return
 	}
@@ -158,6 +188,7 @@ func (d *RasterDevice) polyline(w *WMF, record META_POLYLINE_Record) {
 }
 
 func (d *RasterDevice) drawPolygon(w *WMF, record META_POLYGON_Record) {
+	d.useClip(w)
 	if len(record.APoints) < 3 {
 		return
 	}
@@ -170,6 +201,7 @@ func (d *RasterDevice) drawPolygon(w *WMF, record META_POLYGON_Record) {
 }
 
 func (d *RasterDevice) drawPolypolygon(w *WMF, record META_POLYPOLYGON_Record) {
+	d.useClip(w)
 	var rings [][]p3Point
 	for _, pts := range record.PolyPolygon.aPoints {
 		if len(pts) < 3 {
@@ -294,6 +326,9 @@ func (d *RasterDevice) fillSpan(y int, xa, xb float64, paint p3Paint, b image.Re
 		to = b.Max.X - 1
 	}
 	for x := from; x <= to; x++ {
+		if !d.clipAllows(x, y) {
+			continue
+		}
 		if c, ok := paint.pixel(x, y); ok {
 			d.img.SetRGBA(x, y, c)
 		}
@@ -324,6 +359,9 @@ func (d *RasterDevice) blitRect(x0, y0, x1, y1 float64, paint p3Paint) {
 	}
 	for y := py0; y <= py1; y++ {
 		for x := px0; x <= px1; x++ {
+			if !d.clipAllows(x, y) {
+				continue
+			}
 			if c, ok := paint.pixel(x, y); ok {
 				d.img.SetRGBA(x, y, c)
 			}
@@ -332,6 +370,7 @@ func (d *RasterDevice) blitRect(x0, y0, x1, y1 float64, paint p3Paint) {
 }
 
 func (d *RasterDevice) drawRectangle(w *WMF, record META_RECTANGLE_Record) {
+	d.useClip(w)
 	if d.img == nil {
 		return
 	}
@@ -368,6 +407,7 @@ func (d *RasterDevice) isFrameRect(w *WMF, x1, y1, x2, y2 float64) bool {
 }
 
 func (d *RasterDevice) drawRoundRect(w *WMF, record META_ROUNDRECT_Record) {
+	d.useClip(w)
 	if d.img == nil {
 		return
 	}
@@ -422,6 +462,7 @@ func (g p3ArcGeom) points() []p3Point {
 }
 
 func (d *RasterDevice) drawArc(w *WMF, record META_ARC_Record) {
+	d.useClip(w)
 	if d.img == nil {
 		return
 	}
@@ -435,6 +476,7 @@ func (d *RasterDevice) drawArc(w *WMF, record META_ARC_Record) {
 }
 
 func (d *RasterDevice) drawChord(w *WMF, record META_CHORD_Record) {
+	d.useClip(w)
 	if d.img == nil {
 		return
 	}
@@ -452,6 +494,7 @@ func (d *RasterDevice) drawChord(w *WMF, record META_CHORD_Record) {
 }
 
 func (d *RasterDevice) drawPie(w *WMF, record META_PIE_Record) {
+	d.useClip(w)
 	if d.img == nil {
 		return
 	}
@@ -470,6 +513,7 @@ func (d *RasterDevice) drawPie(w *WMF, record META_PIE_Record) {
 }
 
 func (d *RasterDevice) drawPixel(w *WMF, record META_SETPIXEL_Record) {
+	d.useClip(w)
 	if d.img == nil {
 		return
 	}
@@ -483,6 +527,7 @@ func (d *RasterDevice) drawPixel(w *WMF, record META_SETPIXEL_Record) {
 }
 
 func (d *RasterDevice) patBlt(w *WMF, record META_PATBLT_Record) {
+	d.useClip(w)
 	if d.img == nil {
 		return
 	}
@@ -509,6 +554,7 @@ func (d *RasterDevice) patBlt(w *WMF, record META_PATBLT_Record) {
 }
 
 func (d *RasterDevice) bmpDraw(w *WMF, record META_STRETCHDIB_Record) {
+	d.useClip(w)
 	src, err := record.Bitmap()
 	if err != nil || src == nil || d.img == nil {
 		return
@@ -525,10 +571,44 @@ func (d *RasterDevice) bmpDraw(w *WMF, record META_STRETCHDIB_Record) {
 		int(math.Round(float64(record.xDst+record.DestWidth)*s)),
 		int(math.Round(float64(record.yDst+record.DestHeight)*s)),
 	)
-	xdraw.BiLinear.Scale(d.img, dst, src, src.Bounds(), xdraw.Over, nil)
+	if d.clip == nil {
+		xdraw.BiLinear.Scale(d.img, dst, src, src.Bounds(), xdraw.Over, nil)
+		return
+	}
+	// 有剪裁时先把整个目标矩形缩放到临时图，再按剪裁逐像素混合到输出。
+	dst = dst.Intersect(d.img.Bounds())
+	if dst.Empty() {
+		return
+	}
+	tmp := image.NewRGBA(image.Rect(0, 0, dst.Dx(), dst.Dy()))
+	// 临时图原点对齐目标矩形，因此采样相位保持不变。
+	xdraw.BiLinear.Scale(tmp, tmp.Bounds(), src, src.Bounds(), xdraw.Over, nil)
+	for y := dst.Min.Y; y < dst.Max.Y; y++ {
+		for x := dst.Min.X; x < dst.Max.X; x++ {
+			if !d.clipAllows(x, y) {
+				continue
+			}
+			sc := tmp.RGBAAt(x-dst.Min.X, y-dst.Min.Y)
+			if sc.A == 0 {
+				continue
+			}
+			bg := d.img.RGBAAt(x, y)
+			if sc.A == 255 {
+				d.img.SetRGBA(x, y, sc)
+				continue
+			}
+			a := uint32(sc.A)
+			ia := 255 - a
+			blend := func(s, t uint8) uint8 {
+				return uint8((uint32(s)*a + uint32(t)*ia + 127) / 255)
+			}
+			d.img.SetRGBA(x, y, color.RGBA{blend(sc.R, bg.R), blend(sc.G, bg.G), blend(sc.B, bg.B), uint8((a*255 + uint32(bg.A)*ia + 127) / 255)})
+		}
+	}
 }
 
 func (d *RasterDevice) drawText(w *WMF, record META_EXTTEXTOUT_Record) {
+	d.useClip(w)
 	if d.img == nil || record.String == "" {
 		return
 	}
@@ -579,7 +659,17 @@ func (d *RasterDevice) fillRect(x1, y1, x2, y2 float64, c color.RGBA) {
 	if r.Empty() {
 		return
 	}
-	draw.Draw(d.img, r, &image.Uniform{C: c}, image.Point{}, draw.Over)
+	if d.clip == nil {
+		draw.Draw(d.img, r, &image.Uniform{C: c}, image.Point{}, draw.Over)
+		return
+	}
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			if d.clipAllows(x, y) {
+				d.img.SetRGBA(x, y, c)
+			}
+		}
+	}
 }
 
 // strokePath draws a polyline (or closed ring) with the current pen. Dashes

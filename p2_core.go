@@ -18,6 +18,8 @@ func (w *WMF) p2InitDC() {
 	w.dc.selectedPen = -1
 	w.dc.selectedFont = -1
 	w.dc.selectedPalette = -1
+	w.dc.selectedRegion = -1
+	w.dc.clip = nil
 }
 
 // p2SetMapMode 记录映射模式；未知值与 0 按 MM_TEXT 语义回放。
@@ -143,6 +145,10 @@ func (w *WMF) p2MarkSelectedPalette(idx int) {
 	w.dc.selectedPalette = idx
 }
 
+func (w *WMF) p2MarkSelectedRegion(idx int) {
+	w.dc.selectedRegion = idx
+}
+
 // p2NoteObjectCreated 在对象成功占用槽位后同步 DC 的选中跟踪。
 // 与既有回放行为一致：新创建的字体/画笔/画刷立即成为 DC 当前对象；调色板需显式 SELECTPALETTE。
 func (w *WMF) p2NoteObjectCreated(idx int, obj interface{}) {
@@ -171,6 +177,8 @@ func (w *WMF) p2ObjectSelected(idx int) bool {
 		return w.dc.selectedFont == idx
 	case META_CREATEPALETTE_Record:
 		return w.dc.selectedPalette == idx
+	case META_CREATEREGION_Record:
+		return w.dc.selectedRegion == idx
 	}
 	return false
 }

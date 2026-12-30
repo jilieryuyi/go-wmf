@@ -25,6 +25,7 @@ func TestNewWMFTestdata(t *testing.T) {
 	runP1SafetySuite(t)
 	runP2CoreSuite(t)
 	runP3Suite(t)
+	runP4Suite(t)
 }
 
 func TestNewWMFRejectsInvalidInput(t *testing.T) {

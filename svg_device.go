@@ -23,6 +23,9 @@ type SVGDevice struct {
 	patterns          strings.Builder
 	patternIDs        map[string]string
 	patternSeq        int
+	clipSeq           int
+	clips             strings.Builder
+	clipRef           string
 	path              strings.Builder
 	elements          strings.Builder
 	transform         string
@@ -45,6 +48,9 @@ func (d *SVGDevice) BeginPage(w, h, dpi float64) {
 	d.patterns.Reset()
 	d.patternIDs = nil
 	d.patternSeq = 0
+	d.clipSeq = 0
+	d.clips.Reset()
+	d.clipRef = ""
 }
 func (d *SVGDevice) EndPage() { d.ended = true }
 func (d *SVGDevice) Concat(a, b, c, e, f, g float64) {
@@ -160,7 +166,7 @@ func (d *SVGDevice) style(fill, stroke bool, evenOdd bool) string {
 func (d *SVGDevice) emit(fill, stroke, eo bool) {
 	p := strings.TrimSpace(d.path.String())
 	if p != "" {
-		fmt.Fprintf(&d.elements, "<path d=\"%s\"%s transform=\"%s\"/>", p, d.style(fill, stroke, eo), strings.TrimSpace(d.transform))
+		fmt.Fprintf(&d.elements, "<path d=\"%s\"%s transform=\"%s\"%s/>", p, d.style(fill, stroke, eo), strings.TrimSpace(d.transform), d.clipAttr())
 	}
 	d.path.Reset()
 }
@@ -179,11 +185,11 @@ func (d *SVGDevice) DrawImage(img image.Image, a, b, c, e, f, g float64) {
 	x, y := f, g
 	w := math.Hypot(a, b)
 	h := math.Hypot(c, e)
-	fmt.Fprintf(&d.elements, "<image x=\"%g\" y=\"%g\" width=\"%g\" height=\"%g\" href=\"data:image/png;base64,%s\" transform=\"%s\"/>", x, y, w, h, base64.StdEncoding.EncodeToString(buf.Bytes()), strings.TrimSpace(d.transform))
+	fmt.Fprintf(&d.elements, "<image x=\"%g\" y=\"%g\" width=\"%g\" height=\"%g\" href=\"data:image/png;base64,%s\" transform=\"%s\"%s/>", x, y, w, h, base64.StdEncoding.EncodeToString(buf.Bytes()), strings.TrimSpace(d.transform), d.clipAttr())
 }
 func (d *SVGDevice) DrawText(s string, size float64, fill color.RGBA, a, b, c, e, f, g float64) {
 	text := xmlEscape(s)
-	fmt.Fprintf(&d.elements, "<text x=\"%g\" y=\"%g\" font-size=\"%g\" fill=\"%s\" transform=\"%s matrix(%g %g %g %g 0 0)\">%s</text>", f, g, size, hex(fill), strings.TrimSpace(d.transform), a, b, c, e, text)
+	fmt.Fprintf(&d.elements, "<text x=\"%g\" y=\"%g\" font-size=\"%g\" fill=\"%s\" transform=\"%s matrix(%g %g %g %g 0 0)\"%s>%s</text>", f, g, size, hex(fill), strings.TrimSpace(d.transform), a, b, c, e, d.clipAttr(), text)
 }
 func (d *SVGDevice) DrawTextStyled(s string, size float64, fill color.RGBA, font string, bold, italic bool, a, b, c, e, f, g float64) {
 	weight := "normal"
@@ -194,7 +200,7 @@ func (d *SVGDevice) DrawTextStyled(s string, size float64, fill color.RGBA, font
 	if italic {
 		style = "italic"
 	}
-	fmt.Fprintf(&d.elements, "<text x=\"%g\" y=\"%g\" font-size=\"%g\" font-family=\"%s\" font-weight=\"%s\" font-style=\"%s\" fill=\"%s\" transform=\"%s matrix(%g %g %g %g 0 0)\">%s</text>", f, g, size, xmlEscape(font), weight, style, hex(fill), strings.TrimSpace(d.transform), a, b, c, e, xmlEscape(s))
+	fmt.Fprintf(&d.elements, "<text x=\"%g\" y=\"%g\" font-size=\"%g\" font-family=\"%s\" font-weight=\"%s\" font-style=\"%s\" fill=\"%s\" transform=\"%s matrix(%g %g %g %g 0 0)\"%s>%s</text>", f, g, size, xmlEscape(font), weight, style, hex(fill), strings.TrimSpace(d.transform), a, b, c, e, d.clipAttr(), xmlEscape(s))
 }
 func (d *SVGDevice) Bytes(format string) ([]byte, error) {
 	if format != "svg" {
@@ -202,9 +208,10 @@ func (d *SVGDevice) Bytes(format string) ([]byte, error) {
 	}
 	var out bytes.Buffer
 	fmt.Fprintf(&out, "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"%g\" height=\"%g\" viewBox=\"0 0 %g %g\">", d.width, d.height, d.width, d.height)
-	if d.patterns.Len() > 0 {
+	if d.patterns.Len() > 0 || d.clips.Len() > 0 {
 		out.WriteString("<defs>")
 		out.WriteString(d.patterns.String())
+		out.WriteString(d.clips.String())
 		out.WriteString("</defs>")
 	}
 	// WMF playback coordinates are Y-up after its device transform; map them to SVG's Y-down space.

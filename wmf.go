@@ -249,7 +249,6 @@ type wmfDc struct {
 	vx, vy, vw, vh int
 
 	palette    *Palette
-	clip       *Rect
 	breakExtra uint16
 	breakCount uint16
 
@@ -263,6 +262,10 @@ type wmfDc struct {
 	selectedPen     int
 	selectedFont    int
 	selectedPalette int
+
+	// 剪裁区域（设备坐标，半开区间）；nil 表示未设置剪裁（P4）
+	clip           *p4Region
+	selectedRegion int
 }
 
 type Record interface {
@@ -466,6 +469,7 @@ func NewWMF(data []byte, opts ...Option) (*WMF, error) {
 	w.parser[META_INTERSECTCLIPRECT] = w.parseMETA_INTERSECTCLIPRECT_Record
 	w.parser[META_EXCLUDECLIPRECT] = w.parseMETA_EXCLUDECLIPRECT_Record
 	w.parser[META_SETTEXTJUSTIFICATION] = w.parseMETA_SETTEXTJUSTIFICATION_Record
+	w.p4RegisterParsers()
 
 	if w.device.GetMaxWidth() <= 0 || w.device.GetMaxHeight() <= 0 {
 		width, height := w.Size()
@@ -1869,8 +1873,8 @@ func (w *WMF) parseMETA_SCALEVIEWPORTEXT_Record() (Record, error) {
 type META_FLOODFILL_Record struct {
 	baseRecord
 	ColorRef ColorRef
-	YStart   uint16
-	XStart   uint16
+	YStart   int16
+	XStart   int16
 }
 
 func (w *WMF) parseMETA_FLOODFILL_Record() (Record, error) {
@@ -1878,6 +1882,9 @@ func (w *WMF) parseMETA_FLOODFILL_Record() (Record, error) {
 	err := binary.Read(w.r, binary.LittleEndian, &record)
 	if err != nil {
 		return nil, err
+	}
+	if !w.scan {
+		w.device.floodFill(w, record)
 	}
 
 	return record, nil

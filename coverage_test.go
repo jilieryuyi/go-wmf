@@ -375,7 +375,7 @@ var covExpectedCoverageSigs = []covSigCount{
 	{"$.summaries.statusDistribution|未实现,规范允许忽略,部分实现", 1},
 	{"$.summaries.categoryDistribution|file-structure,object-management,dc-and-mapping,dc-stack,geometry,region-clip,pen-brush,text,palette,bitmap-dib,raster-op,escape,metadata-reserved", 1},
 	{"$.summaries.tocKindDistribution|bitmap-variant,enumeration,escape-subrecord,flags,navigation,object,other,record,section,spec-only,structure", 1},
-	{"$.summaries.backendDistribution|raster:不适用,raster:忽略,raster:支持,raster:降级,svg:不适用,svg:忽略,svg:支持,svg:降级", 1},
+	{"$.summaries.backendDistribution|raster:不适用,raster:忽略,raster:支持,raster:降级,svg:不适用,svg:忽略,svg:支持,svg:降级,svg:未接入", 1},
 	{"$.summaries.optionalFieldList[*]|record,field", 7},
 	{"$.specToc[*]|index,depth,title,href,uuid,kind,section,coveredBy,link", 242},
 	{"$.nonRecordEntries[*]|index,depth,title,href,uuid,kind,section,coveredBy,link", 165},
@@ -385,7 +385,7 @@ var covExpectedCoverageSigs = []covSigCount{
 	{"$.records[*].testRefs[*]|test,via", 140},
 	{"$.records[*].backend|raster,svg", 70},
 	{"$.records[*]|name,value,hex,constLine,specVersion,section,uuid,link,category,summary,fields,rules,lowercaseModal,variants,status,statusBasis,parserRegistered,registerLine,parseFunc,parseFile,parseLine,analysis,testRefs,backend,gaps,pageUpdatedAt", 68},
-	{"$.records[*].analysis|devs,writes,errs,calls,structs", 49},
+	{"$.records[*].analysis|devs,writes,errs,calls,structs", 57},
 	{"$.records[*]|name,value,hex,constLine,specVersion,section,uuid,link,category,summary,fields,rules,lowercaseModal,variants,status,statusBasis,parserRegistered,registerLine,parseFunc,parseFile,parseLine,analysis,testRefs,backend,gaps,pageUpdatedAt,ignoreBasis", 1},
 	{"$.records[*].lowercaseModal[*]|record,section,variant,field,text", 2},
 	{"$.records[*].variants[*]|section,title,uuid,link,pageUpdatedAt,lead,fields,rules", 8},
@@ -429,12 +429,12 @@ var covExpectedManifestSigs = []covSigCount{
 var covExpectedNullPaths = []covPathCount{
 	{"$.nonRecordEntries[*].coveredBy", 157},
 	{"$.nonRecordEntries[*].section", 1},
-	{"$.records[*].analysis", 21},
+	{"$.records[*].analysis", 13},
 	{"$.records[*].lowercaseModal[*].variant", 2},
-	{"$.records[*].parseFile", 20},
-	{"$.records[*].parseFunc", 21},
-	{"$.records[*].parseLine", 20},
-	{"$.records[*].registerLine", 21},
+	{"$.records[*].parseFile", 12},
+	{"$.records[*].parseFunc", 13},
+	{"$.records[*].parseLine", 12},
+	{"$.records[*].registerLine", 13},
 	{"$.records[*].rules[*].variant", 53},
 	{"$.specOnlyRecords[*].analysis", 3},
 	{"$.specOnlyRecords[*].parseFile", 1},
@@ -536,55 +536,63 @@ type covParserEntry struct {
 }
 
 var covExpectedParsers = []covParserEntry{
-	{"META_SETBKMODE", 403, "parseMETA_SETBKMODE_Record", "wmf.go", 662},
-	{"META_SETMAPMODE", 427, "parseMETA_SETMAPMODE_Record", "wmf.go", 1318},
-	{"META_SETROP2", 434, "parseMETA_SETROP2_Record", "wmf.go", 1393},
-	{"META_SETPOLYFILLMODE", 435, "parseMETA_SETPOLYFILLMODE_Record", "wmf.go", 1435},
-	{"META_SETSTRETCHBLTMODE", 430, "parseMETA_SETSTRETCHBLTMODE_Record", "wmf.go", 1349},
-	{"META_SETTEXTCHAREXTRA", 416, "parseMETA_SETTEXTCHAREXTRA_Record", "wmf.go", 910},
-	{"META_RESTOREDC", 440, "parseMETA_RESTOREDC_Record", "wmf.go", 1538},
-	{"META_SETBKCOLOR", 404, "parseMETA_SETBKCOLOR_Record", "wmf.go", 717},
-	{"META_SETTEXTCOLOR", 421, "parseMETA_SETTEXTCOLOR_Record", "wmf.go", 1104},
-	{"META_OFFSETVIEWPORTORG", 448, "parseMETA_OFFSETVIEWPORTORG_Record", "wmf.go", 1776},
-	{"META_LINETO", 454, "parseMETA_LINETO_Record", "wmf.go", 2069},
-	{"META_MOVETO", 422, "parseMETA_MOVETO_Record", "wmf.go", 1126},
-	{"META_SELECTPALETTE", 465, "parseMETA_SELECTPALETTE_Record", "records_draw.go", 156},
-	{"META_POLYGON", 441, "parseMETA_POLYGON_Record", "wmf.go", 1567},
-	{"META_POLYLINE", 443, "parseMETA_POLYLINE_Record", "wmf.go", 1644},
-	{"META_SETTEXTJUSTIFICATION", 468, "parseMETA_SETTEXTJUSTIFICATION_Record", "records_draw.go", 232},
-	{"META_SETWINDOWORG", 406, "parseMETA_SETWINDOWORG_Record", "wmf.go", 803},
-	{"META_SETWINDOWEXT", 407, "parseMETA_SETWINDOWEXT_Record", "wmf.go", 826},
-	{"META_SETVIEWPORTORG", 445, "parseMETA_SETVIEWPORTORG_Record", "wmf.go", 1717},
-	{"META_SETVIEWPORTEXT", 446, "parseMETA_SETVIEWPORTEXT_Record", "wmf.go", 1736},
-	{"META_OFFSETWINDOWORG", 447, "parseMETA_OFFSETWINDOWORG_Record", "wmf.go", 1757},
-	{"META_SCALEWINDOWEXT", 449, "parseMETA_SCALEWINDOWEXT_Record", "wmf.go", 1798},
-	{"META_SCALEVIEWPORTEXT", 450, "parseMETA_SCALEVIEWPORTEXT_Record", "wmf.go", 1838},
-	{"META_EXCLUDECLIPRECT", 467, "parseMETA_EXCLUDECLIPRECT_Record", "records_draw.go", 216},
-	{"META_INTERSECTCLIPRECT", 466, "parseMETA_INTERSECTCLIPRECT_Record", "records_draw.go", 191},
-	{"META_ELLIPSE", 442, "parseMETA_ELLIPSE_Record", "wmf.go", 1624},
-	{"META_FLOODFILL", 451, "parseMETA_FLOODFILL_Record", "wmf.go", 1876},
-	{"META_TEXTOUT", 419, "parseMETA_TEXTOUT_Record", "records_draw.go", 466},
-	{"META_POLYPOLYGON", 453, "parseMETA_POLYPOLYGON_Record", "wmf.go", 1987},
-	{"META_RECTANGLE", 444, "parseMETA_RECTANGLE_Record", "wmf.go", 1697},
-	{"META_SETPIXEL", 461, "parseMETA_SETPIXEL_Record", "records_draw.go", 118},
-	{"META_ROUNDRECT", 460, "parseMETA_ROUNDRECT_Record", "records_draw.go", 99},
-	{"META_PATBLT", 462, "parseMETA_PATBLT_Record", "records_draw.go", 139},
-	{"META_SAVEDC", 426, "parseMETA_SAVEDC_Record", "wmf.go", 1292},
-	{"META_PIE", 459, "parseMETA_PIE_Record", "records_draw.go", 77},
-	{"META_ESCAPE", 412, "parseMETA_ESCAPE_Record", "wmf.go", 853},
-	{"META_SELECTOBJECT", 424, "parseMETA_SELECTOBJECT_Record", "wmf.go", 1202},
-	{"META_SETTEXTALIGN", 405, "parseMETA_SETTEXTALIGN_Record", "wmf.go", 741},
-	{"META_ARC", 457, "parseMETA_ARC_Record", "records_draw.go", 29},
-	{"META_CHORD", 458, "parseMETA_CHORD_Record", "records_draw.go", 53},
-	{"META_EXTTEXTOUT", 418, "parseMETA_EXTTEXTOUT_Record", "wmf.go", 971},
-	{"META_DIBBITBLT", 464, "parseMETA_DIBBITBLT_Record", "records_draw.go", 368},
-	{"META_DIBSTRETCHBLT", 463, "parseMETA_DIBSTRETCHBLT_Record", "records_draw.go", 276},
-	{"META_STRETCHDIB", 455, "parseMETA_STRETCHDIB_Record", "wmf.go", 2232},
-	{"META_DELETEOBJECT", 425, "parseMETA_DELETEOBJECT_Record", "wmf.go", 1255},
-	{"META_CREATEPALETTE", 452, "parseMETA_CREATEPALETTE_Record", "wmf.go", 1924},
-	{"META_CREATEPENINDIRECT", 437, "parseMETA_CREATEPENINDIRECT_Record", "wmf.go", 1508},
-	{"META_CREATEFONTINDIRECT", 423, "parseMETA_CREATEFONTINDIRECT_Record", "wmf.go", 1177},
-	{"META_CREATEBRUSHINDIRECT", 436, "parseMETA_CREATEBRUSHINDIRECT_Record", "wmf.go", 1482},
+	{"META_SETBKMODE", 406, "parseMETA_SETBKMODE_Record", "wmf.go", 666},
+	{"META_SETMAPMODE", 430, "parseMETA_SETMAPMODE_Record", "wmf.go", 1322},
+	{"META_SETROP2", 437, "parseMETA_SETROP2_Record", "wmf.go", 1397},
+	{"META_SETPOLYFILLMODE", 438, "parseMETA_SETPOLYFILLMODE_Record", "wmf.go", 1439},
+	{"META_SETSTRETCHBLTMODE", 433, "parseMETA_SETSTRETCHBLTMODE_Record", "wmf.go", 1353},
+	{"META_SETTEXTCHAREXTRA", 419, "parseMETA_SETTEXTCHAREXTRA_Record", "wmf.go", 914},
+	{"META_RESTOREDC", 443, "parseMETA_RESTOREDC_Record", "wmf.go", 1542},
+	{"META_SETBKCOLOR", 407, "parseMETA_SETBKCOLOR_Record", "wmf.go", 721},
+	{"META_SETTEXTCOLOR", 424, "parseMETA_SETTEXTCOLOR_Record", "wmf.go", 1108},
+	{"META_OFFSETVIEWPORTORG", 451, "parseMETA_OFFSETVIEWPORTORG_Record", "wmf.go", 1780},
+	{"META_LINETO", 457, "parseMETA_LINETO_Record", "wmf.go", 2076},
+	{"META_MOVETO", 425, "parseMETA_MOVETO_Record", "wmf.go", 1130},
+	{"META_SELECTPALETTE", 468, "parseMETA_SELECTPALETTE_Record", "records_draw.go", 156},
+	{"META_POLYGON", 444, "parseMETA_POLYGON_Record", "wmf.go", 1571},
+	{"META_POLYLINE", 446, "parseMETA_POLYLINE_Record", "wmf.go", 1648},
+	{"META_SETTEXTJUSTIFICATION", 471, "parseMETA_SETTEXTJUSTIFICATION_Record", "records_draw.go", 231},
+	{"META_SETWINDOWORG", 409, "parseMETA_SETWINDOWORG_Record", "wmf.go", 807},
+	{"META_SETWINDOWEXT", 410, "parseMETA_SETWINDOWEXT_Record", "wmf.go", 830},
+	{"META_SETVIEWPORTORG", 448, "parseMETA_SETVIEWPORTORG_Record", "wmf.go", 1721},
+	{"META_SETVIEWPORTEXT", 449, "parseMETA_SETVIEWPORTEXT_Record", "wmf.go", 1740},
+	{"META_OFFSETWINDOWORG", 450, "parseMETA_OFFSETWINDOWORG_Record", "wmf.go", 1761},
+	{"META_SCALEWINDOWEXT", 452, "parseMETA_SCALEWINDOWEXT_Record", "wmf.go", 1802},
+	{"META_SCALEVIEWPORTEXT", 453, "parseMETA_SCALEVIEWPORTEXT_Record", "wmf.go", 1842},
+	{"META_EXCLUDECLIPRECT", 470, "parseMETA_EXCLUDECLIPRECT_Record", "records_draw.go", 213},
+	{"META_INTERSECTCLIPRECT", 469, "parseMETA_INTERSECTCLIPRECT_Record", "records_draw.go", 191},
+	{"META_ELLIPSE", 445, "parseMETA_ELLIPSE_Record", "wmf.go", 1628},
+	{"META_FLOODFILL", 454, "parseMETA_FLOODFILL_Record", "wmf.go", 1880},
+	{"META_TEXTOUT", 422, "parseMETA_TEXTOUT_Record", "records_draw.go", 465},
+	{"META_POLYPOLYGON", 456, "parseMETA_POLYPOLYGON_Record", "wmf.go", 1994},
+	{"META_RECTANGLE", 447, "parseMETA_RECTANGLE_Record", "wmf.go", 1701},
+	{"META_SETPIXEL", 464, "parseMETA_SETPIXEL_Record", "records_draw.go", 118},
+	{"META_ROUNDRECT", 463, "parseMETA_ROUNDRECT_Record", "records_draw.go", 99},
+	{"META_PATBLT", 465, "parseMETA_PATBLT_Record", "records_draw.go", 139},
+	{"META_SAVEDC", 429, "parseMETA_SAVEDC_Record", "wmf.go", 1296},
+	{"META_PIE", 462, "parseMETA_PIE_Record", "records_draw.go", 77},
+	{"META_ESCAPE", 415, "parseMETA_ESCAPE_Record", "wmf.go", 857},
+	{"META_SELECTOBJECT", 427, "parseMETA_SELECTOBJECT_Record", "wmf.go", 1206},
+	{"META_SETTEXTALIGN", 408, "parseMETA_SETTEXTALIGN_Record", "wmf.go", 745},
+	{"META_ARC", 460, "parseMETA_ARC_Record", "records_draw.go", 29},
+	{"META_CHORD", 461, "parseMETA_CHORD_Record", "records_draw.go", 53},
+	{"META_EXTTEXTOUT", 421, "parseMETA_EXTTEXTOUT_Record", "wmf.go", 975},
+	{"META_DIBBITBLT", 467, "parseMETA_DIBBITBLT_Record", "records_draw.go", 367},
+	{"META_DIBSTRETCHBLT", 466, "parseMETA_DIBSTRETCHBLT_Record", "records_draw.go", 275},
+	{"META_STRETCHDIB", 458, "parseMETA_STRETCHDIB_Record", "wmf.go", 2239},
+	{"META_DELETEOBJECT", 428, "parseMETA_DELETEOBJECT_Record", "wmf.go", 1259},
+	{"META_CREATEPALETTE", 455, "parseMETA_CREATEPALETTE_Record", "wmf.go", 1931},
+	{"META_CREATEPENINDIRECT", 440, "parseMETA_CREATEPENINDIRECT_Record", "wmf.go", 1512},
+	{"META_CREATEFONTINDIRECT", 426, "parseMETA_CREATEFONTINDIRECT_Record", "wmf.go", 1181},
+	{"META_CREATEBRUSHINDIRECT", 439, "parseMETA_CREATEBRUSHINDIRECT_Record", "wmf.go", 1486},
+	{"META_OFFSETCLIPRGN", 583, "parseMETA_OFFSETCLIPRGN_Record", "p4_region.go", 600},
+	{"META_FILLREGION", 584, "parseMETA_FILLREGION_Record", "p4_region.go", 618},
+	{"META_FRAMEREGION", 585, "parseMETA_FRAMEREGION_Record", "p4_region.go", 648},
+	{"META_EXTFLOODFILL", 586, "parseMETA_EXTFLOODFILL_Record", "p4_region.go", 678},
+	{"META_INVERTREGION", 587, "parseMETA_INVERTREGION_Record", "p4_region.go", 701},
+	{"META_PAINTREGION", 588, "parseMETA_PAINTREGION_Record", "p4_region.go", 724},
+	{"META_SELECTCLIPREGION", 589, "parseMETA_SELECTCLIPREGION_Record", "p4_region.go", 747},
+	{"META_CREATEREGION", 590, "parseMETA_CREATEREGION_Record", "p4_region.go", 777},
 }
 
 func covReadFile(t *testing.T, path string) []byte {
@@ -1132,7 +1140,7 @@ var covExpectedGlobalGaps = []covGlobalGap{
 	{ID: "G5", Phase: "P2", Description: "addObj 在对象表满时 w.objects[i] 越界 panic；无槽位复用与类型约束"},
 	{ID: "G6", Phase: "P2", Description: "toAbsoluteX/Y 未使用 vx/vy/vw/vh；映射模式与视口语义不完整"},
 	{ID: "G7", Phase: "P3", Description: "几何/画笔/画刷语义大量简化（Raster 椭圆/弧/圆角矩形退化、isFrameRect 特例、样式/阴影/图案不支持）"},
-	{ID: "G8", Phase: "P4", Description: "Region/Clip 缺失：Region 对象与区域操作未实现，clip 仅单 Rect 且后端未应用"},
+	{ID: "G8", Phase: "P4", Description: "Region/Clip 已实现水平带区域几何与后端剪裁；仍为轴对齐区域近似，Raster 像素反转/漫水填充在 SVG 未接入，畸形 Region 头部字段校验不完整"},
 	{ID: "G9", Phase: "P5", Description: "字体度量/字符集/对齐/RTL/间距不完整"},
 	{ID: "G10", Phase: "P6", Description: "调色板未实现/未消费；DIB 位深/掩码/压缩/行对齐；ROP2/ROP3 不完整"},
 	{ID: "G11", Phase: "P7", Description: "Escape 扩展机制缺失（handler 注册、未知策略、增强元文件未实现）"},
@@ -1668,10 +1676,10 @@ func TestCoverageOrderedJSON(t *testing.T) {
 	inv := covNewEmptyInventory()
 	inv.walk(covRoot, "$")
 	wantEmptyArrays := map[string]int{
-		"$.records[*].analysis.calls":         43,
-		"$.records[*].analysis.devs":          32,
-		"$.records[*].analysis.errs":          47,
-		"$.records[*].analysis.writes":        27,
+		"$.records[*].analysis.calls":         50,
+		"$.records[*].analysis.devs":          34,
+		"$.records[*].analysis.errs":          55,
+		"$.records[*].analysis.writes":        35,
 		"$.records[*].lowercaseModal":         68,
 		"$.records[*].rules":                  44,
 		"$.records[*].testRefs":               37,
@@ -1680,15 +1688,15 @@ func TestCoverageOrderedJSON(t *testing.T) {
 		"$.specOnlyRecords[*].testRefs":       1,
 	}
 	covCompareCounts(t, "coverage empty arrays", inv.emptyArrays, wantEmptyArrays)
-	if got := covSumCounts(inv.emptyArrays); got != 368 {
-		t.Errorf("coverage empty arrays total: got %d, want 368", got)
+	if got := covSumCounts(inv.emptyArrays); got != 393 {
+		t.Errorf("coverage empty arrays total: got %d, want 393", got)
 	}
 	covCompareCounts(t, "coverage empty objects", inv.emptyObjects, map[string]int{})
-	if got := covSumCounts(inv.nulls); got != 517 {
-		t.Errorf("coverage null total: got %d, want 517", got)
+	if got := covSumCounts(inv.nulls); got != 477 {
+		t.Errorf("coverage null total: got %d, want 477", got)
 	}
-	if got := covSumCounts(nulls); got != 517 {
-		t.Errorf("coverage collected null total: got %d, want 517", got)
+	if got := covSumCounts(nulls); got != 477 {
+		t.Errorf("coverage collected null total: got %d, want 477", got)
 	}
 
 	manRoot := covParseOrdered(t, filepath.Join("testdata", "manifest.json"))
@@ -1793,7 +1801,7 @@ func TestCoverageSummaries(t *testing.T) {
 
 	want := covSummaries{
 		Constants:             70,
-		RegisteredParsers:     49,
+		RegisteredParsers:     57,
 		UnregisteredConstants: unregistered,
 		RecordPages:           73,
 		ConstantRecordPages:   70,
@@ -1811,7 +1819,7 @@ func TestCoverageSummaries(t *testing.T) {
 		RevisionRows:          58,
 		Samples:               3,
 		Tests:                 11,
-		StatusDistribution:    map[string]int{"未实现": 20, "规范允许忽略": 1, "部分实现": 52},
+		StatusDistribution:    map[string]int{"未实现": 12, "规范允许忽略": 1, "部分实现": 60},
 		CategoryDistribution: map[string]int{
 			"file-structure": 3, "object-management": 7, "dc-and-mapping": 19, "dc-stack": 2,
 			"geometry": 13, "region-clip": 7, "pen-brush": 4, "text": 2, "palette": 4,
@@ -1823,8 +1831,8 @@ func TestCoverageSummaries(t *testing.T) {
 			"spec-only": 3, "structure": 23,
 		},
 		BackendDistribution: map[string]int{
-			"raster:不适用": 20, "raster:忽略": 14, "raster:支持": 20, "raster:降级": 19,
-			"svg:不适用": 20, "svg:忽略": 14, "svg:支持": 26, "svg:降级": 13,
+			"raster:不适用": 12, "raster:忽略": 11, "raster:支持": 31, "raster:降级": 19,
+			"svg:不适用": 12, "svg:忽略": 11, "svg:支持": 34, "svg:降级": 13, "svg:未接入": 3,
 		},
 		OptionalFieldList: covExpectedOptionalFields,
 	}
@@ -1839,8 +1847,8 @@ func TestCoverageSummaries(t *testing.T) {
 	if got.RegisteredParsers != registered {
 		t.Errorf("registeredParsers: got %d, recomputed %d", got.RegisteredParsers, registered)
 	}
-	if len(got.UnregisteredConstants) != 21 {
-		t.Errorf("unregisteredConstants len: got %d, want 21", len(got.UnregisteredConstants))
+	if len(got.UnregisteredConstants) != 13 {
+		t.Errorf("unregisteredConstants len: got %d, want 13", len(got.UnregisteredConstants))
 	}
 	if !reflect.DeepEqual(got.UnregisteredConstants, unregistered) {
 		t.Errorf("unregisteredConstants mismatch\n got: %v\nwant: %v", got.UnregisteredConstants, unregistered)
@@ -2130,14 +2138,14 @@ func TestCoverageRecords(t *testing.T) {
 		}
 	}
 
-	if registeredCount != 49 || len(covExpectedParsers) != 49 {
-		t.Errorf("registered count got %d (expected table %d), want 49", registeredCount, len(covExpectedParsers))
+	if registeredCount != 57 || len(covExpectedParsers) != 57 {
+		t.Errorf("registered count got %d (expected table %d), want 57", registeredCount, len(covExpectedParsers))
 	}
-	if parseFuncCount != 49 {
-		t.Errorf("parseFunc non-nil count got %d, want 49", parseFuncCount)
+	if parseFuncCount != 57 {
+		t.Errorf("parseFunc non-nil count got %d, want 57", parseFuncCount)
 	}
-	if parseFileCount != 50 || parseLineCount != 50 {
-		t.Errorf("parseFile/parseLine non-nil got %d/%d, want 50/50", parseFileCount, parseLineCount)
+	if parseFileCount != 58 || parseLineCount != 58 {
+		t.Errorf("parseFile/parseLine non-nil got %d/%d, want 58/58", parseFileCount, parseLineCount)
 	}
 	// each expected parser must map to a registered record
 	recByName := covRecordMap(cov.Records)
@@ -2152,9 +2160,9 @@ func TestCoverageRecords(t *testing.T) {
 		}
 	}
 
-	wantRecordStatus := map[string]int{"未实现": 19, "规范允许忽略": 1, "部分实现": 50}
+	wantRecordStatus := map[string]int{"未实现": 11, "规范允许忽略": 1, "部分实现": 58}
 	covCompareCounts(t, "records status", statusCounts, wantRecordStatus)
-	wantPairsRecordsOnly := map[string]int{"不适用/不适用": 20, "忽略/忽略": 13, "支持/支持": 18, "降级/降级": 13, "降级/支持": 6}
+	wantPairsRecordsOnly := map[string]int{"不适用/不适用": 12, "忽略/忽略": 10, "支持/支持": 26, "降级/降级": 13, "降级/支持": 6, "支持/未接入": 3}
 	covCompareCounts(t, "records backend pairs", backendPairs, wantPairsRecordsOnly)
 
 	if regularPrefix != 66 || parentPrefix != 4 {
@@ -2842,7 +2850,7 @@ func TestCoverageSpecAndToc(t *testing.T) {
 	}
 	wantConventions := covConventions{
 		Language: "简体中文",
-		Status:   "70 个常量记录中 49 个已注册 parser、META_EOF 由 parseRecords 特判、META_HEADER/META_PLACEABLE 由 parseHeader 解析；规范专有且未声明常量的 META_ESCAPE_ENHANCED_METAFILE 标为未实现；META_SETRELABS 按规范 2.3.5.21 标为规范允许忽略；其余未注册常量记录按未实现标注；无“完整支持”条目。",
+		Status:   "70 个常量记录中 57 个已注册 parser、META_EOF 由 parseRecords 特判、META_HEADER/META_PLACEABLE 由 parseHeader 解析；规范专有且未声明常量的 META_ESCAPE_ENHANCED_METAFILE 标为未实现；META_SETRELABS 按规范 2.3.5.21 标为规范允许忽略；其余未注册常量记录按未实现标注；无“完整支持”条目。",
 		Fields:   "字段名/字节数/类型/描述来自 MS-WMF 2.3 页面；字节数 int 表示固定字节，\"variable\" 表示可变长；optional 依据字段描述以大小写敏感前缀 `An optional ` 判定。",
 		Rules:    "规则为页面正文中含 MUST/SHOULD/MAY 的句子（去掉 RecordFunction 生成句），变体子页规则归入父记录并以 variant 标注；lowercaseModal 为小写 must/should/may 句子。",
 		TestRefs: "testRefs 的 direct-identifier 来自 go/ast 扫描 *_test.go 中 Test 函数体内 META_* 标识符；sample:<file> 表示该测试的 manifest samples 与该记录在样本 recordDistribution 中同时出现（HEADER/PLACEABLE 与带 samples 的测试关联）。",
@@ -3464,8 +3472,8 @@ func TestCoverageFieldsAndGaps(t *testing.T) {
 			}
 		}
 	}
-	if unimplemented != 20 {
-		t.Errorf("unimplemented records: got %d, want 20", unimplemented)
+	if unimplemented != 12 {
+		t.Errorf("unimplemented records: got %d, want 12", unimplemented)
 	}
 	covCompareCounts(t, "record gaps len", recordGapDist, map[string]int{"2": 49, "1": 10, "3": 10, "5": 1})
 	covCompareCounts(t, "specOnly gaps len", specOnlyGapDist, map[string]int{"2": 3})
@@ -4323,11 +4331,11 @@ func TestCoverageGoAST(t *testing.T) {
 		}
 	}
 
-	if len(info.register) != 49 {
-		t.Errorf("parser registrations: got %d, want 49", len(info.register))
+	if len(info.register) != 57 {
+		t.Errorf("parser registrations: got %d, want 57", len(info.register))
 	}
-	if len(info.analyses) != 49 {
-		t.Errorf("parseMETA methods: got %d, want 49", len(info.analyses))
+	if len(info.analyses) != 57 {
+		t.Errorf("parseMETA methods: got %d, want 57", len(info.analyses))
 	}
 	wantStructs := map[string]bool{}
 	for _, e := range covExpectedParsers {
@@ -4413,8 +4421,8 @@ func TestCoverageGoAST(t *testing.T) {
 			t.Errorf("%s: spec-only record should have nil analysis", r.Name)
 		}
 	}
-	if analyzed != 49 {
-		t.Errorf("analyzed registered records: got %d, want 49", analyzed)
+	if analyzed != 57 {
+		t.Errorf("analyzed registered records: got %d, want 57", analyzed)
 	}
 
 	manByFile := map[string]map[string]bool{}
@@ -4467,7 +4475,7 @@ func TestCoverageDocsPresent(t *testing.T) {
 			mustContain: []string{
 				"docs/WMF-COVERAGE.json", "schemaVersion=1", "testdata/manifest.json",
 				fmt.Sprintf("生成日期：%s", cov.GeneratedAt),
-				"242", "149", "13", "73", "70", "49", "3", "8", "42", "374", "346", "28",
+				"242", "149", "13", "73", "70", "57", "3", "8", "42", "374", "346", "28",
 				"0x0000", "Raster", "SVG", "knownGaps", "globalGaps",
 				cov.Spec.Name, cov.Spec.Version, cov.Spec.RevisionDate,
 				"部分实现", "未实现", "规范允许忽略",
@@ -4482,7 +4490,7 @@ func TestCoverageDocsPresent(t *testing.T) {
 			mustContain: []string{
 				"docs/WMF-COVERAGE.json", "schemaVersion=1", "testdata/manifest.json",
 				fmt.Sprintf("生成日期：%s", cov.GeneratedAt),
-				"242", "149", "73", "70", "49", "3", "58",
+				"242", "149", "73", "70", "57", "3", "58",
 				"TestCoverageGoAST", "TestCoverageDocsPresent", "TestCoverageManifest",
 				"go test ./... -count=1",
 				cov.Spec.Name, cov.Spec.Version, cov.Spec.RevisionDate,

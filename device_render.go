@@ -16,6 +16,10 @@ type RenderBackend struct {
 	result       []byte
 	skipBeginEnd bool // embed into an already-open page
 	err          error
+
+	// 剪裁同步状态（P4）：记录上次下发给设备的剪裁指针，便于 RESTOREDC/SAVEDC 后重新同步。
+	clipSet     bool
+	clipApplied *p4Region
 }
 
 // RenderOption configures a RenderBackend.
@@ -128,12 +132,24 @@ func (b *RenderBackend) deviceBegin(w *WMF) {
 		// WMF 回放只取 Bytes("svg")，不使用 SnapshotBackdrop，因此无需维护像素镜像页。
 		b.dev = NewSVGDeviceNoBackdrop()
 		b.dev.BeginPage(b.pageW, b.pageH, dpi)
+		b.clipSet = false
+		b.clipApplied = nil
 	}
 	if b.dev == nil {
 		return
 	}
 	// WMF absolute coords are Y-down; RenderDevice is Y-up.
 	b.dev.Concat(1, 0, 0, -1, 0, b.pageH)
+	// 在 Concat 翻转已建立之后无条件补发当前剪裁状态：复用的外部设备可能保留上一页的剪裁，
+	// 而 w.dc.clip == nil 时也必须向设备下发 ClearClip。
+	b.clipSet = false
+	b.clipApplied = nil
+	if b.own && w.dc.clip == nil {
+		// 自有 SVG 设备在 BeginPage 已清空剪裁定义。
+		b.clipSet = true
+	} else {
+		b.syncClip(w)
+	}
 }
 
 func (b *RenderBackend) deviceEnd() {
@@ -243,7 +259,7 @@ func (b *RenderBackend) addPolyline(w *WMF, pts []p3Point) {
 }
 
 func (b *RenderBackend) drawEllipse(w *WMF, record META_ELLIPSE_Record) {
-	if b.dev == nil {
+	if b.dev == nil || !b.syncClip(w) {
 		return
 	}
 	x, y, ww, hh := b.absRect(w, record.LeftRect, record.TopRect, record.RightRect, record.BottomRect)
@@ -276,7 +292,7 @@ func (b *RenderBackend) drawLine(w *WMF, record META_LINETO_Record) {
 	y2 := w.toAbsoluteY(float64(record.Y))
 	w.dc.currentX = float64(record.X)
 	w.dc.currentY = float64(record.Y)
-	if !b.applyPen(w) {
+	if !b.syncClip(w) || !b.applyPen(w) {
 		return
 	}
 	b.dev.MoveTo(x1, y1)
@@ -288,7 +304,7 @@ func (b *RenderBackend) polyline(w *WMF, record META_POLYLINE_Record) {
 	if b.dev == nil || len(record.APoints) < 2 {
 		return
 	}
-	if !b.applyPen(w) {
+	if !b.syncClip(w) || !b.applyPen(w) {
 		return
 	}
 	pts := make([]p3Point, 0, len(record.APoints))
@@ -300,7 +316,7 @@ func (b *RenderBackend) polyline(w *WMF, record META_POLYLINE_Record) {
 }
 
 func (b *RenderBackend) drawPolygon(w *WMF, record META_POLYGON_Record) {
-	if b.dev == nil || len(record.APoints) < 2 {
+	if b.dev == nil || len(record.APoints) < 2 || !b.syncClip(w) {
 		return
 	}
 	pts := make([]p3Point, 0, len(record.APoints))
@@ -317,7 +333,7 @@ func (b *RenderBackend) drawPolygon(w *WMF, record META_POLYGON_Record) {
 }
 
 func (b *RenderBackend) drawPolypolygon(w *WMF, record META_POLYPOLYGON_Record) {
-	if b.dev == nil {
+	if b.dev == nil || !b.syncClip(w) {
 		return
 	}
 	subpaths := 0
@@ -344,7 +360,7 @@ func (b *RenderBackend) drawPolypolygon(w *WMF, record META_POLYPOLYGON_Record) 
 }
 
 func (b *RenderBackend) drawRectangle(w *WMF, record META_RECTANGLE_Record) {
-	if b.dev == nil {
+	if b.dev == nil || !b.syncClip(w) {
 		return
 	}
 	x, y, ww, hh := b.absRect(w, record.LeftRect, record.TopRect, record.RightRect, record.BottomRect)
@@ -353,7 +369,7 @@ func (b *RenderBackend) drawRectangle(w *WMF, record META_RECTANGLE_Record) {
 }
 
 func (b *RenderBackend) drawRoundRect(w *WMF, record META_ROUNDRECT_Record) {
-	if b.dev == nil {
+	if b.dev == nil || !b.syncClip(w) {
 		return
 	}
 	x, y, ww, hh := b.absRect(w, record.LeftRect, record.TopRect, record.RightRect, record.BottomRect)
@@ -385,7 +401,7 @@ func (b *RenderBackend) drawRoundRect(w *WMF, record META_ROUNDRECT_Record) {
 }
 
 func (b *RenderBackend) drawArcPath(w *WMF, left, top, right, bottom, x1, y1, x2, y2 int16, kind int) {
-	if b.dev == nil {
+	if b.dev == nil || !b.syncClip(w) {
 		return
 	}
 	g, ok := p3ArcGeometry(w, left, top, right, bottom, x1, y1, x2, y2)
@@ -426,7 +442,7 @@ func (b *RenderBackend) drawPie(w *WMF, record META_PIE_Record) {
 }
 
 func (b *RenderBackend) drawPixel(w *WMF, record META_SETPIXEL_Record) {
-	if b.dev == nil {
+	if b.dev == nil || !b.syncClip(w) {
 		return
 	}
 	x := w.toAbsoluteX(float64(record.X))
@@ -442,7 +458,7 @@ func (b *RenderBackend) drawPixel(w *WMF, record META_SETPIXEL_Record) {
 }
 
 func (b *RenderBackend) patBlt(w *WMF, record META_PATBLT_Record) {
-	if b.dev == nil {
+	if b.dev == nil || !b.syncClip(w) {
 		return
 	}
 	x1 := w.toAbsoluteX(float64(record.XLeft))
@@ -467,7 +483,7 @@ func (b *RenderBackend) patBlt(w *WMF, record META_PATBLT_Record) {
 }
 
 func (b *RenderBackend) bmpDraw(w *WMF, record META_STRETCHDIB_Record) {
-	if b.dev == nil {
+	if b.dev == nil || !b.syncClip(w) {
 		return
 	}
 	img, err := record.Bitmap()
@@ -489,7 +505,7 @@ func (b *RenderBackend) bmpDraw(w *WMF, record META_STRETCHDIB_Record) {
 }
 
 func (b *RenderBackend) drawText(w *WMF, text META_EXTTEXTOUT_Record) {
-	if b.dev == nil || text.String == "" {
+	if b.dev == nil || text.String == "" || !b.syncClip(w) {
 		return
 	}
 	rx := float64(text.X)

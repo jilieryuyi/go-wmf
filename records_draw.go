@@ -194,17 +194,14 @@ func (w *WMF) parseMETA_INTERSECTCLIPRECT_Record() (Record, error) {
 		return nil, err
 	}
 	if !w.scan {
-		r := Rect{Left: record.Left, Top: record.Top, Right: record.Right, Bottom: record.Bottom}
-		if w.dc.clip != nil {
-			w.dc.clip = intersectRect(w.dc.clip, &r)
-		} else {
-			w.dc.clip = &r
-		}
+		// P4：剪裁升级为设备坐标区域交集（MS-WMF 2.3.5.3）。
+		// 矩形经当前映射模式与画布缩放换算，负比例自动归一化。
+		w.p4IntersectClipRect(record.Left, record.Top, record.Right, record.Bottom)
 	}
 	return record, nil
 }
 
-// META_EXCLUDECLIPRECT Record — MS-WMF 2.3.5.2 (parsed; exclude is approximate — clear clip)
+// META_EXCLUDECLIPRECT Record — MS-WMF 2.3.5.2
 type META_EXCLUDECLIPRECT_Record struct {
 	baseRecord
 	Bottom int16
@@ -218,7 +215,9 @@ func (w *WMF) parseMETA_EXCLUDECLIPRECT_Record() (Record, error) {
 	if err := binary.Read(w.r, binary.LittleEndian, &record); err != nil {
 		return nil, err
 	}
-	// Full region-difference clip is not modeled; leave existing clip unchanged.
+	if !w.scan {
+		w.p4ExcludeClipRect(record.Left, record.Top, record.Right, record.Bottom)
+	}
 	return record, nil
 }
 

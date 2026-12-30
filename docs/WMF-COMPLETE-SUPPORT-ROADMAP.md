@@ -187,7 +187,7 @@ META_CREATEFONTINDIRECT, META_CREATEBRUSHINDIRECT, META_CREATEREGION
 验收：凸/凹/自交/洞/重叠多边形；画笔/画刷组合；变换与状态栈测试。  
 结果：P3 子树 14 个一级子套件、186 个 `--- PASS` 子测试节点全部通过（含父节点共 187 个 `--- PASS` 输出行）；`TestNewWMFTestdata` 整棵子树 368 个 `--- PASS` 节点、0 FAIL；`go test ./... -count=1` 与 `go vet ./...` 通过；覆盖矩阵仅同步 parser 行号，P3 相关记录级 `gaps`/`backend` 文案待后续同步。
 
-### P4 — Region 与 Clip
+### P4 — Region 与 Clip（已完成，2026-12-30）
 
 - 实现区域对象和全部规范区域操作。
 - 支持相交、排除、偏移、选择剪裁区域、填充、框架、反转和绘制。
@@ -195,7 +195,9 @@ META_CREATEFONTINDIRECT, META_CREATEBRUSHINDIRECT, META_CREATEREGION
 - 定义空区域、边界规则和坐标变换。
 - 所有几何、文本、位图均遵守剪裁。
 
+交付：`p4_region.go`（水平带-区间区域模型 `p4Region`/`p4Band`、并/交/差/对称差、腐蚀与框架、映射与设备换算、`CLIPREGION`/`FILLREGION`/`FRAMEREGION`/`PAINTREGION`/`INVERTREGION`/`FLOODFILL`/`EXTFLOODFILL`/`OFFSETCLIPRGN` 执行）、`ClipDevice`/`HatchFillDevice` 后端契约（`device.go`、`device_render.go`、`svg_device.go`、`raster_device.go`）、`p2_core.go` 剪裁选择状态、`wmf.go`/`records_draw.go` 注册 8 个新 parser 并重写 `INTERSECTCLIPRECT`/`EXCLUDECLIPRECT`、`p4_region_test.go`（7 个 P4 子套件）；同步覆盖矩阵、规范追踪与路线图。  
 验收：Region 运算真值测试；剪裁对图形/文字/DIB 一致；SVG/Raster 差分测试。
+结果：P4 子树 7 个一级子套件、132 个子测试节点全部通过（含父节点共 133 个 `--- PASS` 输出行）；`TestNewWMFTestdata` 整棵子树 500 个 `--- PASS` 节点、0 FAIL；全量 `go test ./... -count=1 -v` 共 23 个顶层测试函数、525 个 `--- PASS` 节点、0 FAIL；`go vet ./...` 通过；覆盖矩阵已同步 8 个新注册 parser（57/13）与 11 条 Region/Clip 记录，Raster 支持 31/降级 19/忽略 11/不适用 12，SVG 支持 34/降级 13/忽略 11/未接入 3/不适用 12，`knownGaps` 149 条（P4 14 条）、`globalGaps` 13 条（G8 更新），records-only 状态为部分实现 58/未实现 11/规范允许忽略 1。
 
 ### P5 — 文本、字体和字符集
 
@@ -322,7 +324,7 @@ CI：`gofmt`（`gofmt -l .` 必须为空）、`go vet ./...`、`go test ./... -c
 | P1 Header/安全解析 | 已完成 | 统一安全 Record Reader、Header/DIB/资源上限校验、严格/兼容模式与诊断；`p1_safety.go` + `p1_safety_test.go` |
 | P2 DC/对象/架构 | 已完成 | DC 属性状态、映射模式坐标变换、对象表与 Save/RestoreDC 语义、边界诊断与单元测试；`p2_core.go` + `p2_core_test.go` |
 | P3 几何/画笔/画刷 | 已完成 | 几何记录全部落地（椭圆/圆角矩形/弧/弦/扇形/多边形/折线/矩形/像素/PATBLT）；ALTERNATE/WINDING 扫描线填充与自交/洞/重叠子多边形；画笔宽度/发丝线/端帽/连接/虚线；实心/阴影/回退默认实心画刷与 `HatchFillDevice`；`p3_path.go` + `p3_pen.go` + `p3_core_test.go`（14 个 P3 子套件、186 个 PASS 节点） |
-| P4 Region/Clip | 未完成 | 区域/剪裁语义仍有简化 |
+| P4 Region/Clip | 已完成 | 水平带-区间区域模型 `p4Region` 与并/交/差、腐蚀/框架；8 个新注册 parser（`OFFSETCLIPRGN`、`FILLREGION`、`FRAMEREGION`、`EXTFLOODFILL`、`INVERTREGION`、`PAINTREGION`、`SELECTCLIPREGION`、`CREATEREGION`）及重写的 `INTERSECTCLIPRECT`/`EXCLUDECLIPRECT`；`ClipDevice`/`HatchFillDevice` 后端契约、Raster 全绘制剪裁与漫水填充、SVG `<clipPath>`；`p4_region.go` + `p4_region_test.go`（7 个 P4 子套件、132 个 PASS 节点）；仍为轴对齐近似，INVERTREGION/FLOODFILL/EXTFLOODFILL 在 SVG/RenderBackend 显式报错 |
 | P5 文本/字体 | 部分实现 | 有文本记录和字符集转换，字体度量有限 |
 | P6 DIB/ROP/Palette | 部分实现 | 有 DIB 与常见位图操作，ROP/调色板待系统审计 |
 | P7 Escape/扩展 | 部分实现 | 有 Escape 入口，子协议覆盖待审计 |
@@ -372,6 +374,31 @@ P3 记录：
   - `go test ./... -count=1 -run TestNewWMFTestdata -v`：368 个 `--- PASS` 节点、0 FAIL。
   - `go test ./... -count=1 -run TestCoverage`：12 个 `TestCoverage*` 全部 PASS。
 - 未运行项：fuzz 回归、跨平台 CI、Golden 图像对比尚未建立（属 P9）。
+
+P4 记录：
+
+- commit：见提交 `完成 P4 Region 与 Clip 语义`（与本文件同一提交）。
+- 测试命令与结果：
+  - `gofmt -l p4_region.go p4_region_test.go coverage_test.go wmf.go records_draw.go raster_device.go svg_device.go p2_core.go device.go wmf_test.go`：空输出；`gofmt -l .` 仅列出 4 个既有 CRLF 跟踪文件（`device_render.go`、`raster_device_bsnull_test.go`、`raster_device_fill_test.go`、`raster_device_fit_test.go`，非本次引入），`p4_region.go`、`p4_region_test.go` 均为纯 LF 且 gofmt 干净。
+  - `go vet ./...`：通过（exit 0）。
+  - `go test ./... -count=1`：通过（`ok github.com/jilieryuyi/go-wmf 0.610s`）。
+  - `go test ./... -count=1 -v`：23 个顶层测试函数全部 PASS，525 个 `--- PASS` 节点、0 FAIL。
+  - `go test ./... -count=1 -run TestNewWMFTestdata/P4 -v`：7 个一级子套件、132 个子测试节点 PASS（含父节点共 133 个 `--- PASS` 输出行）、0 FAIL。
+  - `go test ./... -count=1 -run TestNewWMFTestdata -v`：500 个 `--- PASS` 节点、0 FAIL。
+  - `go test ./... -count=1 -run TestCoverage`：12 个 `TestCoverage*` 全部 PASS。
+- 未运行项：fuzz 回归、跨平台 CI、Golden 图像对比尚未建立（属 P9）。
+
+### P4 报告（2026-12-30）
+
+- 本轮规范章节/记录：MS-WMF 18.0 2.3.3 Drawing Record Types（2.3.3.4 META_EXTFLOODFILL、2.3.3.6 META_FILLREGION、2.3.3.7 META_FLOODFILL、2.3.3.8 META_FRAMEREGION、2.3.3.9 META_INVERTREGION、2.3.3.11 META_PAINTREGION）、2.3.4 Object Record Types（2.3.4.6 META_CREATEREGION、2.3.4.9 META_SELECTCLIPREGION）、2.3.5 State Record Types（2.3.5.2 META_EXCLUDECLIPRECT、2.3.5.3 META_INTERSECTCLIPRECT、2.3.5.5 META_OFFSETCLIPRGN）、2.2 Region Object（Region Object/RegionScan/扫描段结构）及区域剪裁相关状态语义；新注册 8 个 parser（`OFFSETCLIPRGN`、`FILLREGION`、`FRAMEREGION`、`EXTFLOODFILL`、`INVERTREGION`、`PAINTREGION`、`SELECTCLIPREGION`、`CREATEREGION`），重写既有的 `INTERSECTCLIPRECT`、`EXCLUDECLIPRECT`、`FLOODFILL` 语义。
+- parser/validator 变化：新增 `p4_region.go` 并注册 `p4RegisterParsers`（8 个 `parseMETA_..._Record`：`parseMETA_OFFSETCLIPRGN_Record`、`parseMETA_FILLREGION_Record`、`parseMETA_FRAMEREGION_Record`、`parseMETA_EXTFLOODFILL_Record`、`parseMETA_INVERTREGION_Record`、`parseMETA_PAINTREGION_Record`、`parseMETA_SELECTCLIPREGION_Record`、`parseMETA_CREATEREGION_Record`）；`CREATEREGION` 读取 22 字节 Region 头与逐段扫描头/payload，校验 `ObjectType==0x0006`、`ScanCount>=0`、段头与 payload 边界、`Count` 偶数、坐标数累计不超 `MaxPoints`、`Count2==Count`，畸形记录返回错误且不占用对象槽位；`INTERSECTCLIPRECT` 改走 `p4IntersectClipRect`；`EXCLUDECLIPRECT` 改走 `p4ExcludeClipRect`；`EXTFLOODFILL` 的 `XStart`/`YStart` 字段类型改为 `int16`，Mode 仅接受 0/1，其余取值兼容模式记诊断不绘制、严格模式返回 `*RecordError`；Region/Brush 无效引用在兼容模式记诊断、严格模式报错。
+- playback/DC/对象语义变化：DC 剪裁从单矩形 `*Rect` 升级为设备坐标半开区间区域 `*p4Region`（`nil` 表示未设置），新增 `selectedRegion` 与对象表槽位复用；`META_SELECTOBJECT` 不接受 Region（`META_SELECTOBJECT index %d is not a selectable object`），被选中的剪裁区域拒绝 `META_DELETEOBJECT`（`META_DELETEOBJECT index %d is currently selected`），对象表满报 `object table full (%d objects)`；`SELECTCLIPREGION` 槽 0 清除剪裁，越界或非 Region 对象不改变现有剪裁；`SAVEDC`/`RESTOREDC` 共享不可变区域指针并恢复剪裁；区域以逻辑坐标存储，执行时按当前映射与画布缩放换算；`FILLREGION`/`FRAMEREGION` 使用显式 Brush，`PAINTREGION`/`FLOODFILL`/`EXTFLOODFILL` 使用 DC 当前画刷，`INVERTREGION` 只做像素反转、忽略画刷；`deviceBegin` 重置剪裁同步状态。
+- Raster/SVG 后端变化：`device.go` 的 `Device` 接口新增 `fillRegion`/`frameRegion`/`invertRegion`/`paintRegion`/`floodFill`/`extFloodFill`，轻量 `emptyDevice`/`BitmapCollector` 提供空实现，SVG 包装设备委托后端；新增 `ClipDevice`（`SetClipRects([][4]float64)`、`ClearClip()`）与 `HatchFillDevice` 后端契约，渲染设备不支持时显式报错（`wmf: clip region requires a renderer implementing ClipDevice; refusing to render without clipping`、`wmf: BS_HATCHED brush requires a renderer implementing HatchFillDevice; ...`），不静默降级；Raster 以 `useClip`/`clipAllows` 按像素中心 `containsPoint(x+0.5,y+0.5)` 剪裁全部绘制入口（像素、PATBLT、几何描边/填充、文本、DIB、区域填充/框架），区域填充按像素中心半开规则 `px0=ceil(x0-0.5)`、`px1=ceil(x1-0.5)-1` 取像素；`INVERTREGION` 在 Raster 逐像素 RGB 反相并保留 Alpha；`FLOODFILL`/`EXTFLOODFILL` 仅 Raster：4 邻域 DFS，BORDER 模式填任意非 `ColorRef` 像素、SURFACE 模式仅填匹配参考色像素，透明阴影画刷命中像素不写入但仍继续扩散，剪裁外不可穿越，种子越界无操作；`FrameRgn` 内侧边框以 `difference(erode)` 形态学近似，宽高取映射后的绝对值；SVG 生成 `<clipPath id="wmfClipN" clipPathUnits="userSpaceOnUse">` 并将 `clip-path` 附加到后续 path/image/text 元素，与 `<pattern>` 共享 `<defs>`，区域 ID 按生命周期递增；`SVGDevice`/`RenderBackend` 对 `INVERTREGION`/`FLOODFILL`/`EXTFLOODFILL` 显式报错（`wmf: META_INVERTREGION requires a raster device; RenderBackend/SVG cannot invert pixels` 等），错误经 `b.Err()`/`PlayOnDevice`/`RenderToSVG` 暴露。
+- 新增测试与样本：新增 `p4_region_test.go`（`runP4Suite`，7 个一级子套件：P4RegionMath 18 个子测试、P4RegionObjects 27 个、P4RegionPaint 11 个、P4RasterClip 13 个、P4FloodFill 11 个、P4SVGRegion 16 个、P4DeviceErrors 6 个，共 102 个子测试 + 30 个分组父节点 = 132 个节点），由 `wmf_test.go` 的 `TestNewWMFTestdata` 在 `runP3Suite` 之后调用；覆盖区域并/交/差/对称差真值、L 形/带洞/多带合并与归一化、腐蚀与框架、映射换算、对象表创建/畸形/槽位复用/选中删除限制/SAVEPOINT 恢复、区域填充/框架/反转/绘制、Raster 剪裁（像素、PATBLT、描边/填充、文本、DIB、空剪裁、排除/相交/偏移剪裁、清空与 RESTOREDC）、4 邻域漫水填充（白色画布、边框色阻挡、对角屏障、宽屏障、BORDER/SURFACE、当前画刷、阴影画刷、剪裁、缩放画布、非法 Mode）、SVG `<clipPath>`/`<pattern>` 共享、剪裁附加与 ID 生命周期、多矩形剪裁、空剪裁阻断、SVG 对仅 Raster 记录报错、RenderToSVG 与 SVGBackend 差异，以及 `ClipDevice`/`HatchFillDevice` 能力缺失与委托错误；未新增样本文件，继续使用 `testdata` 三份样本。
+- 覆盖矩阵状态变化：`docs/WMF-COVERAGE.json`、`docs/WMF-COVERAGE.md`、`docs/WMF-SPEC-TRACEABILITY.md` 与 `coverage_test.go` 同步 P4：已注册 parser 49→57、未注册常量 21→13、`部分实现` 52→60（records-only 部分实现 58/未实现 11/规范允许忽略 1），`META_INTERSECTCLIPRECT` 的 AST `writes` 由 `clip` 变为空，`META_FLOODFILL` 的 AST `devs` 增补 `floodFill`；后端分布 `raster:支持 31/降级 19/忽略 11/不适用 12`、`svg:支持 34/降级 13/忽略 11/未接入 3/不适用 12`；8 个新记录的 analysis/backend/gaps 与 11 条 Region/Clip 记录的 gaps 文案补齐；`knownGaps` 仍为 149 条（P4 14 条）、`globalGaps` 13 条（G8 描述更新为水平带区域几何与后端剪裁现状）；同步刷新既有记录的 registerLine/parseLine/parseFile 行号与 testRefs 计数。
+- 测试命令和真实结果：`gofmt -l p4_region.go p4_region_test.go coverage_test.go wmf.go records_draw.go raster_device.go svg_device.go p2_core.go device.go wmf_test.go` 空输出；`go vet ./...` 通过（exit 0）；`go test ./... -count=1` 通过（`ok github.com/jilieryuyi/go-wmf 0.610s`）；`go test ./... -count=1 -v` 23 个顶层测试函数、525 个 `--- PASS` 节点、0 FAIL；`go test ./... -count=1 -run TestNewWMFTestdata/P4 -v` 7 个一级子套件、132 个子测试节点 PASS（含父节点 133 个 `--- PASS`）；`go test ./... -count=1 -run TestNewWMFTestdata -v` 500 个 `--- PASS` 节点、0 FAIL；`go test ./... -count=1 -run TestCoverage` 12 项 PASS。
+- 未解决差异：区域仅以轴对齐水平带近似，不支持倾斜/曲线边界的精确几何；`FRAMEREGION` 内侧边框以形态学腐蚀近似，不是任意形状的等宽内描边；`INVERTREGION`/`FLOODFILL`/`EXTFLOODFILL` 仅 Raster 执行，SVG/RenderBackend 显式报错未接入；Raster 漫水填充 `seen` 占用 w*h 内存，无抗锯齿；`CREATEREGION` 未校验 `RegionSize`/`MaxScan`/`BoundingRect`/`NextInChain`/`ObjectCount` 等畸形头部字段，仅校验 `ObjectType`、`ScanCount`、段边界、`Count` 偶校验、`MaxPoints` 与 `Count2`；`META_INTERSECTCLIPRECT` 首次剪裁直接取该矩形而不与画布取交，`META_EXCLUDECLIPRECT` 的 gaps 文案尚未细化差集语义；`META_SELECTOBJECT`/`META_DELETEOBJECT` 的既有 gaps 文案未专门提及 Region。
+- 下一批最高优先级任务：P5 文本、字体与字符集（完整解析 TEXTOUT/EXTTEXTOUT 可选矩形/字符串/dx 数组，水平与垂直对齐、基线、RTL、TA_UPDATECP、字符额外间距与 SetTextJustification，字体对象字段与方向/字符集/质量/精度/重量/装饰，平台无关字体度量、替换规则与缓存，并让文本同样遵守区域剪裁）。
 
 ## 9. 每轮开发报告模板
 

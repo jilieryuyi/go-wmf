@@ -17,6 +17,12 @@ type Device interface {
 	patBlt(w *WMF, record META_PATBLT_Record)
 	bmpDraw(w *WMF, record META_STRETCHDIB_Record)
 	drawText(w *WMF, text META_EXTTEXTOUT_Record)
+	fillRegion(w *WMF, region p4Region, brush LogBrush)
+	frameRegion(w *WMF, region p4Region, brush LogBrush, height int16, width int16)
+	invertRegion(w *WMF, region p4Region)
+	paintRegion(w *WMF, region p4Region)
+	floodFill(w *WMF, record META_FLOODFILL_Record)
+	extFloodFill(w *WMF, record META_EXTFLOODFILL_Record)
 	SetMaxWidth(w float64)
 	SetMaxHeight(h float64)
 	GetMaxWidth() float64

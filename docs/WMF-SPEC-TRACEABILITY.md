@@ -6,108 +6,100 @@
 
 | 规范 | 版本 | 修订日期 | 目录节点 | 记录页 | 常量 | 已注册 parser | 规范专有记录 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| MS-WMF: Windows Metafile Format | 18.0 | 2024-04-23 | 242 | 73 | 70 | 49 | 3 |
+| MS-WMF: Windows Metafile Format | 18.0 | 2024-04-23 | 242 | 73 | 70 | 57 | 3 |
 
 ## 1. 常量 ↔ parser ↔ 注册行 ↔ 声明位置（70 个常量）
 
 | 常量 | 值 | 常量行 | Section | 类别 | 状态 | Parser 注册行 | parse 函数 | 声明位置 | AST 分析 | 后端(R/S) | 测试 |
 | --- | --- | ---: | --- | --- | --- | ---: | --- | --- | --- | --- | ---: |
-| `META_EOF` | 0x0000 | 19 | 2.3.2.1 | 文件结构 | 部分实现 | — | 特判 | wmf.go:2461 | — | 不适用/不适用 | 3 |
+| `META_EOF` | 0x0000 | 19 | 2.3.2.1 | 文件结构 | 部分实现 | — | 特判 | wmf.go:2461 | — | 不适用/不适用 | 7 |
 | `META_REALIZEPALETTE` | 0x0035 | 20 | 2.3.5.8 | 调色板 | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
 | `META_SETPALENTRIES` | 0x0037 | 21 | 2.3.5.19 | 调色板 | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
-| `META_SETBKMODE` | 0x0102 | 22 | 2.3.5.15 | DC 与映射 | 部分实现 | 403 | `parseMETA_SETBKMODE_Record` | wmf.go:662 | devs=0 writes=1 errs=1 calls=0 structs=1 | 忽略/忽略 | 3 |
-| `META_SETMAPMODE` | 0x0103 | 23 | 2.3.5.17 | DC 与映射 | 部分实现 | 427 | `parseMETA_SETMAPMODE_Record` | wmf.go:1318 | devs=0 writes=0 errs=0 calls=0 structs=1 | 忽略/忽略 | 2 |
-| `META_SETROP2` | 0x0104 | 24 | 2.3.5.22 | 光栅运算 | 部分实现 | 434 | `parseMETA_SETROP2_Record` | wmf.go:1393 | devs=0 writes=0 errs=0 calls=0 structs=1 | 忽略/忽略 | 2 |
+| `META_SETBKMODE` | 0x0102 | 22 | 2.3.5.15 | DC 与映射 | 部分实现 | 406 | `parseMETA_SETBKMODE_Record` | wmf.go:666 | devs=0 writes=1 errs=1 calls=0 structs=1 | 忽略/忽略 | 7 |
+| `META_SETMAPMODE` | 0x0103 | 23 | 2.3.5.17 | DC 与映射 | 部分实现 | 430 | `parseMETA_SETMAPMODE_Record` | wmf.go:1322 | devs=0 writes=0 errs=0 calls=0 structs=1 | 忽略/忽略 | 2 |
+| `META_SETROP2` | 0x0104 | 24 | 2.3.5.22 | 光栅运算 | 部分实现 | 437 | `parseMETA_SETROP2_Record` | wmf.go:1397 | devs=0 writes=0 errs=0 calls=0 structs=1 | 忽略/忽略 | 2 |
 | `META_SETRELABS` | 0x0105 | 25 | 2.3.5.21 | 元数据/保留项 | 规范允许忽略 | — | — | — | — | 忽略/忽略 | 0 |
-| `META_SETPOLYFILLMODE` | 0x0106 | 26 | 2.3.5.20 | DC 与映射 | 部分实现 | 435 | `parseMETA_SETPOLYFILLMODE_Record` | wmf.go:1435 | devs=0 writes=1 errs=0 calls=0 structs=1 | 支持/支持 | 3 |
-| `META_SETSTRETCHBLTMODE` | 0x0107 | 27 | 2.3.5.23 | 光栅运算 | 部分实现 | 430 | `parseMETA_SETSTRETCHBLTMODE_Record` | wmf.go:1349 | devs=0 writes=0 errs=0 calls=0 structs=1 | 忽略/忽略 | 2 |
-| `META_SETTEXTCHAREXTRA` | 0x0108 | 28 | 2.3.5.25 | DC 与映射 | 部分实现 | 416 | `parseMETA_SETTEXTCHAREXTRA_Record` | wmf.go:910 | devs=0 writes=0 errs=0 calls=0 structs=1 | 忽略/忽略 | 0 |
-| `META_RESTOREDC` | 0x0127 | 29 | 2.3.5.10 | DC 栈 | 部分实现 | 440 | `parseMETA_RESTOREDC_Record` | wmf.go:1538 | devs=0 writes=0 errs=0 calls=0 structs=1 | 支持/支持 | 2 |
+| `META_SETPOLYFILLMODE` | 0x0106 | 26 | 2.3.5.20 | DC 与映射 | 部分实现 | 438 | `parseMETA_SETPOLYFILLMODE_Record` | wmf.go:1439 | devs=0 writes=1 errs=0 calls=0 structs=1 | 支持/支持 | 3 |
+| `META_SETSTRETCHBLTMODE` | 0x0107 | 27 | 2.3.5.23 | 光栅运算 | 部分实现 | 433 | `parseMETA_SETSTRETCHBLTMODE_Record` | wmf.go:1353 | devs=0 writes=0 errs=0 calls=0 structs=1 | 忽略/忽略 | 2 |
+| `META_SETTEXTCHAREXTRA` | 0x0108 | 28 | 2.3.5.25 | DC 与映射 | 部分实现 | 419 | `parseMETA_SETTEXTCHAREXTRA_Record` | wmf.go:914 | devs=0 writes=0 errs=0 calls=0 structs=1 | 忽略/忽略 | 0 |
+| `META_RESTOREDC` | 0x0127 | 29 | 2.3.5.10 | DC 栈 | 部分实现 | 443 | `parseMETA_RESTOREDC_Record` | wmf.go:1542 | devs=0 writes=0 errs=0 calls=0 structs=1 | 支持/支持 | 2 |
 | `META_RESIZEPALETTE` | 0x0139 | 30 | 2.3.5.9 | 调色板 | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
 | `META_DIBCREATEPATTERNBRUSH` | 0x0142 | 31 | 2.3.4.8 | 画笔/画刷 | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
 | `META_SETLAYOUT` | 0x0149 | 32 | 2.3.5.16 | DC 与映射 | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
-| `META_SETBKCOLOR` | 0x0201 | 33 | 2.3.5.14 | DC 与映射 | 部分实现 | 404 | `parseMETA_SETBKCOLOR_Record` | wmf.go:717 | devs=0 writes=1 errs=0 calls=0 structs=1 | 降级/降级 | 3 |
-| `META_SETTEXTCOLOR` | 0x0209 | 34 | 2.3.5.26 | DC 与映射 | 部分实现 | 421 | `parseMETA_SETTEXTCOLOR_Record` | wmf.go:1104 | devs=0 writes=1 errs=0 calls=0 structs=1 | 支持/支持 | 3 |
-| `META_OFFSETVIEWPORTORG` | 0x0211 | 35 | 2.3.5.6 | DC 与映射 | 部分实现 | 448 | `parseMETA_OFFSETVIEWPORTORG_Record` | wmf.go:1776 | devs=0 writes=2 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
-| `META_LINETO` | 0x0213 | 36 | 2.3.3.10 | 几何 | 部分实现 | 454 | `parseMETA_LINETO_Record` | wmf.go:2069 | devs=1 writes=2 errs=0 calls=0 structs=1 | 降级/降级 | 2 |
-| `META_MOVETO` | 0x0214 | 37 | 2.3.5.4 | DC 与映射 | 部分实现 | 422 | `parseMETA_MOVETO_Record` | wmf.go:1126 | devs=0 writes=2 errs=0 calls=0 structs=1 | 降级/降级 | 2 |
-| `META_OFFSETCLIPRGN` | 0x0220 | 38 | 2.3.5.5 | Region/Clip | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
-| `META_FILLREGION` | 0x0228 | 39 | 2.3.3.6 | Region/Clip | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
+| `META_SETBKCOLOR` | 0x0201 | 33 | 2.3.5.14 | DC 与映射 | 部分实现 | 407 | `parseMETA_SETBKCOLOR_Record` | wmf.go:721 | devs=0 writes=1 errs=0 calls=0 structs=1 | 降级/降级 | 7 |
+| `META_SETTEXTCOLOR` | 0x0209 | 34 | 2.3.5.26 | DC 与映射 | 部分实现 | 424 | `parseMETA_SETTEXTCOLOR_Record` | wmf.go:1108 | devs=0 writes=1 errs=0 calls=0 structs=1 | 支持/支持 | 7 |
+| `META_OFFSETVIEWPORTORG` | 0x0211 | 35 | 2.3.5.6 | DC 与映射 | 部分实现 | 451 | `parseMETA_OFFSETVIEWPORTORG_Record` | wmf.go:1780 | devs=0 writes=2 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
+| `META_LINETO` | 0x0213 | 36 | 2.3.3.10 | 几何 | 部分实现 | 457 | `parseMETA_LINETO_Record` | wmf.go:2076 | devs=1 writes=2 errs=0 calls=0 structs=1 | 降级/降级 | 2 |
+| `META_MOVETO` | 0x0214 | 37 | 2.3.5.4 | DC 与映射 | 部分实现 | 425 | `parseMETA_MOVETO_Record` | wmf.go:1130 | devs=0 writes=2 errs=0 calls=0 structs=1 | 降级/降级 | 2 |
+| `META_OFFSETCLIPRGN` | 0x0220 | 38 | 2.3.5.5 | Region/Clip | 部分实现 | 583 | `parseMETA_OFFSETCLIPRGN_Record` | p4_region.go:600 | devs=0 writes=0 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
+| `META_FILLREGION` | 0x0228 | 39 | 2.3.3.6 | Region/Clip | 部分实现 | 584 | `parseMETA_FILLREGION_Record` | p4_region.go:618 | devs=1 writes=0 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
 | `META_SETMAPPERFLAGS` | 0x0231 | 40 | 2.3.5.18 | DC 与映射 | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
-| `META_SELECTPALETTE` | 0x0234 | 41 | 2.3.4.11 | 对象管理 | 部分实现 | 465 | `parseMETA_SELECTPALETTE_Record` | records_draw.go:156 | devs=0 writes=1 errs=0 calls=0 structs=2 | 忽略/忽略 | 0 |
-| `META_POLYGON` | 0x0324 | 42 | 2.3.3.15 | 几何 | 部分实现 | 441 | `parseMETA_POLYGON_Record` | wmf.go:1567 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/降级 | 2 |
-| `META_POLYLINE` | 0x0325 | 43 | 2.3.3.14 | 几何 | 部分实现 | 443 | `parseMETA_POLYLINE_Record` | wmf.go:1644 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/支持 | 2 |
-| `META_SETTEXTJUSTIFICATION` | 0x020A | 44 | 2.3.5.27 | DC 与映射 | 部分实现 | 468 | `parseMETA_SETTEXTJUSTIFICATION_Record` | records_draw.go:232 | devs=0 writes=2 errs=0 calls=0 structs=1 | 忽略/忽略 | 0 |
-| `META_SETWINDOWORG` | 0x020B | 45 | 2.3.5.31 | DC 与映射 | 部分实现 | 406 | `parseMETA_SETWINDOWORG_Record` | wmf.go:803 | devs=0 writes=2 errs=0 calls=0 structs=1 | 支持/支持 | 9 |
-| `META_SETWINDOWEXT` | 0x020C | 46 | 2.3.5.30 | DC 与映射 | 部分实现 | 407 | `parseMETA_SETWINDOWEXT_Record` | wmf.go:826 | devs=0 writes=2 errs=0 calls=0 structs=1 | 支持/支持 | 9 |
-| `META_SETVIEWPORTORG` | 0x020D | 47 | 2.3.5.29 | DC 与映射 | 部分实现 | 445 | `parseMETA_SETVIEWPORTORG_Record` | wmf.go:1717 | devs=0 writes=2 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
-| `META_SETVIEWPORTEXT` | 0x020E | 48 | 2.3.5.28 | DC 与映射 | 部分实现 | 446 | `parseMETA_SETVIEWPORTEXT_Record` | wmf.go:1736 | devs=0 writes=4 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
-| `META_OFFSETWINDOWORG` | 0x020F | 49 | 2.3.5.7 | DC 与映射 | 部分实现 | 447 | `parseMETA_OFFSETWINDOWORG_Record` | wmf.go:1757 | devs=0 writes=2 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
-| `META_SCALEWINDOWEXT` | 0x0410 | 50 | 2.3.5.13 | DC 与映射 | 部分实现 | 449 | `parseMETA_SCALEWINDOWEXT_Record` | wmf.go:1798 | devs=0 writes=2 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
-| `META_SCALEVIEWPORTEXT` | 0x0412 | 51 | 2.3.5.12 | DC 与映射 | 部分实现 | 450 | `parseMETA_SCALEVIEWPORTEXT_Record` | wmf.go:1838 | devs=0 writes=4 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
-| `META_EXCLUDECLIPRECT` | 0x0415 | 52 | 2.3.5.2 | Region/Clip | 部分实现 | 467 | `parseMETA_EXCLUDECLIPRECT_Record` | records_draw.go:216 | devs=0 writes=0 errs=0 calls=0 structs=1 | 忽略/忽略 | 0 |
-| `META_INTERSECTCLIPRECT` | 0x0416 | 53 | 2.3.5.3 | Region/Clip | 部分实现 | 466 | `parseMETA_INTERSECTCLIPRECT_Record` | records_draw.go:191 | devs=0 writes=1 errs=0 calls=0 structs=1 | 忽略/忽略 | 0 |
-| `META_ELLIPSE` | 0x0418 | 54 | 2.3.3.3 | 几何 | 部分实现 | 442 | `parseMETA_ELLIPSE_Record` | wmf.go:1624 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/支持 | 2 |
-| `META_FLOODFILL` | 0x0419 | 55 | 2.3.3.7 | 几何 | 部分实现 | 451 | `parseMETA_FLOODFILL_Record` | wmf.go:1876 | devs=0 writes=0 errs=0 calls=0 structs=1 | 忽略/忽略 | 0 |
-| `META_FRAMEREGION` | 0x0429 | 56 | 2.3.3.8 | Region/Clip | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
+| `META_SELECTPALETTE` | 0x0234 | 41 | 2.3.4.11 | 对象管理 | 部分实现 | 468 | `parseMETA_SELECTPALETTE_Record` | records_draw.go:156 | devs=0 writes=1 errs=0 calls=0 structs=2 | 忽略/忽略 | 0 |
+| `META_POLYGON` | 0x0324 | 42 | 2.3.3.15 | 几何 | 部分实现 | 444 | `parseMETA_POLYGON_Record` | wmf.go:1571 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/降级 | 2 |
+| `META_POLYLINE` | 0x0325 | 43 | 2.3.3.14 | 几何 | 部分实现 | 446 | `parseMETA_POLYLINE_Record` | wmf.go:1648 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/支持 | 2 |
+| `META_SETTEXTJUSTIFICATION` | 0x020A | 44 | 2.3.5.27 | DC 与映射 | 部分实现 | 471 | `parseMETA_SETTEXTJUSTIFICATION_Record` | records_draw.go:231 | devs=0 writes=2 errs=0 calls=0 structs=1 | 忽略/忽略 | 0 |
+| `META_SETWINDOWORG` | 0x020B | 45 | 2.3.5.31 | DC 与映射 | 部分实现 | 409 | `parseMETA_SETWINDOWORG_Record` | wmf.go:807 | devs=0 writes=2 errs=0 calls=0 structs=1 | 支持/支持 | 13 |
+| `META_SETWINDOWEXT` | 0x020C | 46 | 2.3.5.30 | DC 与映射 | 部分实现 | 410 | `parseMETA_SETWINDOWEXT_Record` | wmf.go:830 | devs=0 writes=2 errs=0 calls=0 structs=1 | 支持/支持 | 13 |
+| `META_SETVIEWPORTORG` | 0x020D | 47 | 2.3.5.29 | DC 与映射 | 部分实现 | 448 | `parseMETA_SETVIEWPORTORG_Record` | wmf.go:1721 | devs=0 writes=2 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
+| `META_SETVIEWPORTEXT` | 0x020E | 48 | 2.3.5.28 | DC 与映射 | 部分实现 | 449 | `parseMETA_SETVIEWPORTEXT_Record` | wmf.go:1740 | devs=0 writes=4 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
+| `META_OFFSETWINDOWORG` | 0x020F | 49 | 2.3.5.7 | DC 与映射 | 部分实现 | 450 | `parseMETA_OFFSETWINDOWORG_Record` | wmf.go:1761 | devs=0 writes=2 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
+| `META_SCALEWINDOWEXT` | 0x0410 | 50 | 2.3.5.13 | DC 与映射 | 部分实现 | 452 | `parseMETA_SCALEWINDOWEXT_Record` | wmf.go:1802 | devs=0 writes=2 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
+| `META_SCALEVIEWPORTEXT` | 0x0412 | 51 | 2.3.5.12 | DC 与映射 | 部分实现 | 453 | `parseMETA_SCALEVIEWPORTEXT_Record` | wmf.go:1842 | devs=0 writes=4 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
+| `META_EXCLUDECLIPRECT` | 0x0415 | 52 | 2.3.5.2 | Region/Clip | 部分实现 | 470 | `parseMETA_EXCLUDECLIPRECT_Record` | records_draw.go:213 | devs=0 writes=0 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
+| `META_INTERSECTCLIPRECT` | 0x0416 | 53 | 2.3.5.3 | Region/Clip | 部分实现 | 469 | `parseMETA_INTERSECTCLIPRECT_Record` | records_draw.go:191 | devs=0 writes=0 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
+| `META_ELLIPSE` | 0x0418 | 54 | 2.3.3.3 | 几何 | 部分实现 | 445 | `parseMETA_ELLIPSE_Record` | wmf.go:1628 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/支持 | 2 |
+| `META_FLOODFILL` | 0x0419 | 55 | 2.3.3.7 | 几何 | 部分实现 | 454 | `parseMETA_FLOODFILL_Record` | wmf.go:1880 | devs=1 writes=0 errs=0 calls=0 structs=1 | 支持/未接入 | 0 |
+| `META_FRAMEREGION` | 0x0429 | 56 | 2.3.3.8 | Region/Clip | 部分实现 | 585 | `parseMETA_FRAMEREGION_Record` | p4_region.go:648 | devs=1 writes=0 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
 | `META_ANIMATEPALETTE` | 0x0436 | 57 | 2.3.5.1 | 调色板 | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
-| `META_TEXTOUT` | 0x0521 | 58 | 2.3.3.20 | 文本 | 部分实现 | 419 | `parseMETA_TEXTOUT_Record` | records_draw.go:466 | devs=1 writes=0 errs=0 calls=0 structs=2 | 降级/降级 | 1 |
-| `META_POLYPOLYGON` | 0x0538 | 59 | 2.3.3.16 | 几何 | 部分实现 | 453 | `parseMETA_POLYPOLYGON_Record` | wmf.go:1987 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/降级 | 0 |
-| `META_EXTFLOODFILL` | 0x0548 | 60 | 2.3.3.4 | 几何 | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
-| `META_RECTANGLE` | 0x041B | 61 | 2.3.3.17 | 几何 | 部分实现 | 444 | `parseMETA_RECTANGLE_Record` | wmf.go:1697 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/降级 | 6 |
-| `META_SETPIXEL` | 0x041F | 62 | 2.3.3.19 | 几何 | 部分实现 | 461 | `parseMETA_SETPIXEL_Record` | records_draw.go:118 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/降级 | 1 |
-| `META_ROUNDRECT` | 0x061C | 63 | 2.3.3.18 | 几何 | 部分实现 | 460 | `parseMETA_ROUNDRECT_Record` | records_draw.go:99 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/支持 | 1 |
-| `META_PATBLT` | 0x061D | 64 | 2.3.3.12 | 位图/DIB | 部分实现 | 462 | `parseMETA_PATBLT_Record` | records_draw.go:139 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/降级 | 1 |
-| `META_SAVEDC` | 0x001E | 65 | 2.3.5.11 | DC 栈 | 部分实现 | 426 | `parseMETA_SAVEDC_Record` | wmf.go:1292 | devs=0 writes=0 errs=0 calls=0 structs=1 | 支持/支持 | 2 |
-| `META_PIE` | 0x081A | 66 | 2.3.3.13 | 几何 | 部分实现 | 459 | `parseMETA_PIE_Record` | records_draw.go:77 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/支持 | 1 |
+| `META_TEXTOUT` | 0x0521 | 58 | 2.3.3.20 | 文本 | 部分实现 | 422 | `parseMETA_TEXTOUT_Record` | records_draw.go:465 | devs=1 writes=0 errs=0 calls=0 structs=2 | 降级/降级 | 1 |
+| `META_POLYPOLYGON` | 0x0538 | 59 | 2.3.3.16 | 几何 | 部分实现 | 456 | `parseMETA_POLYPOLYGON_Record` | wmf.go:1994 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/降级 | 0 |
+| `META_EXTFLOODFILL` | 0x0548 | 60 | 2.3.3.4 | 几何 | 部分实现 | 586 | `parseMETA_EXTFLOODFILL_Record` | p4_region.go:678 | devs=1 writes=0 errs=0 calls=0 structs=1 | 支持/未接入 | 0 |
+| `META_RECTANGLE` | 0x041B | 61 | 2.3.3.17 | 几何 | 部分实现 | 447 | `parseMETA_RECTANGLE_Record` | wmf.go:1701 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/降级 | 6 |
+| `META_SETPIXEL` | 0x041F | 62 | 2.3.3.19 | 几何 | 部分实现 | 464 | `parseMETA_SETPIXEL_Record` | records_draw.go:118 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/降级 | 1 |
+| `META_ROUNDRECT` | 0x061C | 63 | 2.3.3.18 | 几何 | 部分实现 | 463 | `parseMETA_ROUNDRECT_Record` | records_draw.go:99 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/支持 | 1 |
+| `META_PATBLT` | 0x061D | 64 | 2.3.3.12 | 位图/DIB | 部分实现 | 465 | `parseMETA_PATBLT_Record` | records_draw.go:139 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/降级 | 1 |
+| `META_SAVEDC` | 0x001E | 65 | 2.3.5.11 | DC 栈 | 部分实现 | 429 | `parseMETA_SAVEDC_Record` | wmf.go:1296 | devs=0 writes=0 errs=0 calls=0 structs=1 | 支持/支持 | 2 |
+| `META_PIE` | 0x081A | 66 | 2.3.3.13 | 几何 | 部分实现 | 462 | `parseMETA_PIE_Record` | records_draw.go:77 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/支持 | 1 |
 | `META_STRETCHBLT` | 0x0B23 | 67 | 2.3.1.5 | 位图/DIB | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
-| `META_ESCAPE` | 0x0626 | 68 | 2.3.6.1 | Escape/扩展 | 部分实现 | 412 | `parseMETA_ESCAPE_Record` | wmf.go:853 | devs=0 writes=0 errs=0 calls=0 structs=1 | 忽略/忽略 | 3 |
-| `META_INVERTREGION` | 0x012A | 69 | 2.3.3.9 | Region/Clip | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
-| `META_PAINTREGION` | 0x012B | 70 | 2.3.3.11 | Region/Clip | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
-| `META_SELECTCLIPREGION` | 0x012C | 71 | 2.3.4.9 | 对象管理 | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
-| `META_SELECTOBJECT` | 0x012D | 72 | 2.3.4.10 | 对象管理 | 部分实现 | 424 | `parseMETA_SELECTOBJECT_Record` | wmf.go:1202 | devs=0 writes=3 errs=0 calls=0 structs=4 | 支持/支持 | 9 |
-| `META_SETTEXTALIGN` | 0x012E | 73 | 2.3.5.24 | DC 与映射 | 部分实现 | 405 | `parseMETA_SETTEXTALIGN_Record` | wmf.go:741 | devs=0 writes=3 errs=0 calls=0 structs=1 | 降级/降级 | 3 |
-| `META_ARC` | 0x0817 | 74 | 2.3.3.1 | 几何 | 部分实现 | 457 | `parseMETA_ARC_Record` | records_draw.go:29 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/支持 | 1 |
-| `META_CHORD` | 0x0830 | 75 | 2.3.3.2 | 几何 | 部分实现 | 458 | `parseMETA_CHORD_Record` | records_draw.go:53 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/支持 | 1 |
+| `META_ESCAPE` | 0x0626 | 68 | 2.3.6.1 | Escape/扩展 | 部分实现 | 415 | `parseMETA_ESCAPE_Record` | wmf.go:857 | devs=0 writes=0 errs=0 calls=0 structs=1 | 忽略/忽略 | 7 |
+| `META_INVERTREGION` | 0x012A | 69 | 2.3.3.9 | Region/Clip | 部分实现 | 587 | `parseMETA_INVERTREGION_Record` | p4_region.go:701 | devs=1 writes=0 errs=0 calls=0 structs=1 | 支持/未接入 | 0 |
+| `META_PAINTREGION` | 0x012B | 70 | 2.3.3.11 | Region/Clip | 部分实现 | 588 | `parseMETA_PAINTREGION_Record` | p4_region.go:724 | devs=1 writes=0 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
+| `META_SELECTCLIPREGION` | 0x012C | 71 | 2.3.4.9 | 对象管理 | 部分实现 | 589 | `parseMETA_SELECTCLIPREGION_Record` | p4_region.go:747 | devs=0 writes=1 errs=0 calls=0 structs=1 | 支持/支持 | 0 |
+| `META_SELECTOBJECT` | 0x012D | 72 | 2.3.4.10 | 对象管理 | 部分实现 | 427 | `parseMETA_SELECTOBJECT_Record` | wmf.go:1206 | devs=0 writes=3 errs=0 calls=0 structs=4 | 支持/支持 | 13 |
+| `META_SETTEXTALIGN` | 0x012E | 73 | 2.3.5.24 | DC 与映射 | 部分实现 | 408 | `parseMETA_SETTEXTALIGN_Record` | wmf.go:745 | devs=0 writes=3 errs=0 calls=0 structs=1 | 降级/降级 | 5 |
+| `META_ARC` | 0x0817 | 74 | 2.3.3.1 | 几何 | 部分实现 | 460 | `parseMETA_ARC_Record` | records_draw.go:29 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/支持 | 1 |
+| `META_CHORD` | 0x0830 | 75 | 2.3.3.2 | 几何 | 部分实现 | 461 | `parseMETA_CHORD_Record` | records_draw.go:53 | devs=1 writes=0 errs=0 calls=0 structs=1 | 降级/支持 | 1 |
 | `META_BITBLT` | 0x0922 | 76 | 2.3.1.1 | 位图/DIB | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
-| `META_EXTTEXTOUT` | 0x0A32 | 77 | 2.3.3.5 | 文本 | 部分实现 | 418 | `parseMETA_EXTTEXTOUT_Record` | wmf.go:971 | devs=1 writes=0 errs=0 calls=1 structs=1 | 降级/降级 | 3 |
+| `META_EXTTEXTOUT` | 0x0A32 | 77 | 2.3.3.5 | 文本 | 部分实现 | 421 | `parseMETA_EXTTEXTOUT_Record` | wmf.go:975 | devs=1 writes=0 errs=0 calls=1 structs=1 | 降级/降级 | 5 |
 | `META_SETDIBTODEV` | 0x0D33 | 78 | 2.3.1.4 | 位图/DIB | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
-| `META_DIBBITBLT` | 0x0940 | 79 | 2.3.1.2 | 位图/DIB | 部分实现 | 464 | `parseMETA_DIBBITBLT_Record` | records_draw.go:368 | devs=2 writes=0 errs=0 calls=0 structs=2 | 降级/降级 | 0 |
-| `META_DIBSTRETCHBLT` | 0x0B41 | 80 | 2.3.1.3 | 位图/DIB | 部分实现 | 463 | `parseMETA_DIBSTRETCHBLT_Record` | records_draw.go:276 | devs=2 writes=0 errs=0 calls=0 structs=2 | 降级/降级 | 0 |
-| `META_STRETCHDIB` | 0x0F43 | 81 | 2.3.1.6 | 位图/DIB | 部分实现 | 455 | `parseMETA_STRETCHDIB_Record` | wmf.go:2232 | devs=1 writes=0 errs=1 calls=1 structs=1 | 支持/支持 | 0 |
-| `META_DELETEOBJECT` | 0x01F0 | 82 | 2.3.4.7 | 对象管理 | 部分实现 | 425 | `parseMETA_DELETEOBJECT_Record` | wmf.go:1255 | devs=0 writes=0 errs=0 calls=0 structs=1 | 支持/支持 | 3 |
-| `META_CREATEPALETTE` | 0x00F7 | 83 | 2.3.4.3 | 对象管理 | 部分实现 | 452 | `parseMETA_CREATEPALETTE_Record` | wmf.go:1924 | devs=0 writes=0 errs=0 calls=1 structs=1 | 忽略/忽略 | 0 |
+| `META_DIBBITBLT` | 0x0940 | 79 | 2.3.1.2 | 位图/DIB | 部分实现 | 467 | `parseMETA_DIBBITBLT_Record` | records_draw.go:367 | devs=2 writes=0 errs=0 calls=0 structs=2 | 降级/降级 | 0 |
+| `META_DIBSTRETCHBLT` | 0x0B41 | 80 | 2.3.1.3 | 位图/DIB | 部分实现 | 466 | `parseMETA_DIBSTRETCHBLT_Record` | records_draw.go:275 | devs=2 writes=0 errs=0 calls=0 structs=2 | 降级/降级 | 0 |
+| `META_STRETCHDIB` | 0x0F43 | 81 | 2.3.1.6 | 位图/DIB | 部分实现 | 458 | `parseMETA_STRETCHDIB_Record` | wmf.go:2239 | devs=1 writes=0 errs=1 calls=1 structs=1 | 支持/支持 | 0 |
+| `META_DELETEOBJECT` | 0x01F0 | 82 | 2.3.4.7 | 对象管理 | 部分实现 | 428 | `parseMETA_DELETEOBJECT_Record` | wmf.go:1259 | devs=0 writes=0 errs=0 calls=0 structs=1 | 支持/支持 | 7 |
+| `META_CREATEPALETTE` | 0x00F7 | 83 | 2.3.4.3 | 对象管理 | 部分实现 | 455 | `parseMETA_CREATEPALETTE_Record` | wmf.go:1931 | devs=0 writes=0 errs=0 calls=1 structs=1 | 忽略/忽略 | 0 |
 | `META_CREATEPATTERNBRUSH` | 0x01F9 | 84 | 2.3.4.4 | 画笔/画刷 | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
-| `META_CREATEPENINDIRECT` | 0x02FA | 85 | 2.3.4.5 | 画笔/画刷 | 部分实现 | 437 | `parseMETA_CREATEPENINDIRECT_Record` | wmf.go:1508 | devs=0 writes=1 errs=0 calls=1 structs=1 | 支持/支持 | 3 |
-| `META_CREATEFONTINDIRECT` | 0x02FB | 86 | 2.3.4.2 | 对象管理 | 部分实现 | 423 | `parseMETA_CREATEFONTINDIRECT_Record` | wmf.go:1177 | devs=0 writes=1 errs=0 calls=1 structs=1 | 支持/支持 | 3 |
-| `META_CREATEBRUSHINDIRECT` | 0x02FC | 87 | 2.3.4.1 | 画笔/画刷 | 部分实现 | 436 | `parseMETA_CREATEBRUSHINDIRECT_Record` | wmf.go:1482 | devs=0 writes=1 errs=0 calls=1 structs=1 | 支持/支持 | 3 |
-| `META_CREATEREGION` | 0x06FF | 88 | 2.3.4.6 | 对象管理 | 未实现 | — | — | — | — | 不适用/不适用 | 0 |
+| `META_CREATEPENINDIRECT` | 0x02FA | 85 | 2.3.4.5 | 画笔/画刷 | 部分实现 | 440 | `parseMETA_CREATEPENINDIRECT_Record` | wmf.go:1512 | devs=0 writes=1 errs=0 calls=1 structs=1 | 支持/支持 | 5 |
+| `META_CREATEFONTINDIRECT` | 0x02FB | 86 | 2.3.4.2 | 对象管理 | 部分实现 | 426 | `parseMETA_CREATEFONTINDIRECT_Record` | wmf.go:1181 | devs=0 writes=1 errs=0 calls=1 structs=1 | 支持/支持 | 5 |
+| `META_CREATEBRUSHINDIRECT` | 0x02FC | 87 | 2.3.4.1 | 画笔/画刷 | 部分实现 | 439 | `parseMETA_CREATEBRUSHINDIRECT_Record` | wmf.go:1486 | devs=0 writes=1 errs=0 calls=1 structs=1 | 支持/支持 | 3 |
+| `META_CREATEREGION` | 0x06FF | 88 | 2.3.4.6 | 对象管理 | 部分实现 | 590 | `parseMETA_CREATEREGION_Record` | p4_region.go:777 | devs=0 writes=0 errs=0 calls=1 structs=1 | 支持/支持 | 0 |
 
-## 2. 未注册 parser 的常量（21 个）
+## 2. 未注册 parser 的常量（13 个）
 
 | 常量 | Section | 状态 | 状态依据 | 解析备注 | 后端(R/S) |
 | --- | --- | --- | --- | --- | --- |
 | `META_EOF` | 2.3.2.1 | 部分实现 | 常量已声明；parseRecords (wmf.go:2461) 以 record.RecordFunction == META_EOF 直接 break，未注册 parser；未校验 RecordSize==3 与尾随字节。 | parseRecords 内 `record.RecordFunction == META_EOF` 特判 break | 不适用/不适用 |
 | `META_REALIZEPALETTE` | 2.3.5.8 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
 | `META_SETPALENTRIES` | 2.3.5.19 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
-| `META_SETRELABS` | 2.3.5.21 | 规范允许忽略 | 规范 2.3.5.21 META_SETRELABS Record 摘要：The META_SETRELABS Record is reserved and not supported.；源码声明常量但未注册 parser，记录流走通用跳过路径；仍需按 P1 安全边界解析并测试。 | MS-WMF 2.3.5.21 META_SETRELABS Record: The META_SETRELABS Record is reserved and not supported. | 忽略/忽略 |
+| `META_SETRELABS` | 2.3.5.21 | 规范允许忽略 | 规范 2.3.5.21 META_SETRELABS Record 摘要：The META_SETRELABS Record is reserved and not supported.；源码声明常量但未注册 parser，记录流走通用跳过路径；仍需按 P1 安全边界解析并测试。 | — | 忽略/忽略 |
 | `META_RESIZEPALETTE` | 2.3.5.9 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
 | `META_DIBCREATEPATTERNBRUSH` | 2.3.4.8 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
 | `META_SETLAYOUT` | 2.3.5.16 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
-| `META_OFFSETCLIPRGN` | 2.3.5.5 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
-| `META_FILLREGION` | 2.3.3.6 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
 | `META_SETMAPPERFLAGS` | 2.3.5.18 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
-| `META_FRAMEREGION` | 2.3.3.8 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
 | `META_ANIMATEPALETTE` | 2.3.5.1 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
-| `META_EXTFLOODFILL` | 2.3.3.4 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
 | `META_STRETCHBLT` | 2.3.1.5 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
-| `META_INVERTREGION` | 2.3.3.9 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
-| `META_PAINTREGION` | 2.3.3.11 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
-| `META_SELECTCLIPREGION` | 2.3.4.9 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
 | `META_BITBLT` | 2.3.1.1 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
 | `META_SETDIBTODEV` | 2.3.1.4 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
 | `META_CREATEPATTERNBRUSH` | 2.3.4.4 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
-| `META_CREATEREGION` | 2.3.4.6 | 未实现 | 常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。 | — | 不适用/不适用 |
 
 ## 3. 规范专有记录（无常量，3 个）
 
@@ -117,7 +109,7 @@
 | `META_PLACEABLE` | 2.3.2.3 | 部分实现 | 由 parseHeader (wmf.go:548) 通过 Key==0x9AC6CDD7 识别并读取，未注册到 parser 映射；未校验 Checksum 与部分字段约束（见 gaps）。 | 6 | 5 | 2 | [2.3 页面](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/828e1864-7fe7-42d8-ab0a-1de161b32f27) |
 | `META_ESCAPE_ENHANCED_METAFILE` | 2.3.6.25 | 未实现 | 规范 2.3.6.25 定义；源码无常量声明、无 parser；META_ESCAPE 记录仅按通用 payload 跳过，未解析 EscapeFunction 0x000F 的增强元文件数据。 | 14 | 10 | 2 | [2.3 页面](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/cfc88064-d86d-4b52-9374-3ce27d456179) |
 
-## 4. parser 源码分析（AST，49 个已注册 parser）
+## 4. parser 源码分析（AST，57 个已注册 parser）
 
 分析由 `coverage_test.go` 的 `TestCoverageGoAST` 用 `go/ast` 重新扫描源码并与清单比对：
 `devs` 来自 `w.device.*` / `w.dev.*` 选择器，`writes` 来自 `w.dc.*` 赋值与自增，`errs` 来自 `errors.New` 字符串，`calls` 来自 `w.*` 白名单调用，`structs` 来自 `META_*_Record` 标识符。
@@ -136,6 +128,8 @@
 | `META_OFFSETVIEWPORTORG` | `parseMETA_OFFSETVIEWPORTORG_Record` | — | `vx`、`vy` | — | — | `META_OFFSETVIEWPORTORG_Record` |
 | `META_LINETO` | `parseMETA_LINETO_Record` | `drawLine` | `currentX`、`currentY` | — | — | `META_LINETO_Record` |
 | `META_MOVETO` | `parseMETA_MOVETO_Record` | — | `currentX`、`currentY` | — | — | `META_MOVETO_Record` |
+| `META_OFFSETCLIPRGN` | `parseMETA_OFFSETCLIPRGN_Record` | — | — | — | — | `META_OFFSETCLIPRGN_Record` |
+| `META_FILLREGION` | `parseMETA_FILLREGION_Record` | `fillRegion` | — | — | — | `META_FILLREGION_Record` |
 | `META_SELECTPALETTE` | `parseMETA_SELECTPALETTE_Record` | — | `palette` | — | — | `META_CREATEPALETTE_Record`、`META_SELECTPALETTE_Record` |
 | `META_POLYGON` | `parseMETA_POLYGON_Record` | `drawPolygon` | — | — | — | `META_POLYGON_Record` |
 | `META_POLYLINE` | `parseMETA_POLYLINE_Record` | `polyline` | — | — | — | `META_POLYLINE_Record` |
@@ -148,11 +142,13 @@
 | `META_SCALEWINDOWEXT` | `parseMETA_SCALEWINDOWEXT_Record` | — | `wsx`、`wsy` | — | — | `META_SCALEWINDOWEXT_Record` |
 | `META_SCALEVIEWPORTEXT` | `parseMETA_SCALEVIEWPORTEXT_Record` | — | `mx`、`my`、`vh`、`vw` | — | — | `META_SCALEVIEWPORTEXT_Record` |
 | `META_EXCLUDECLIPRECT` | `parseMETA_EXCLUDECLIPRECT_Record` | — | — | — | — | `META_EXCLUDECLIPRECT_Record` |
-| `META_INTERSECTCLIPRECT` | `parseMETA_INTERSECTCLIPRECT_Record` | — | `clip` | — | — | `META_INTERSECTCLIPRECT_Record` |
+| `META_INTERSECTCLIPRECT` | `parseMETA_INTERSECTCLIPRECT_Record` | — | — | — | — | `META_INTERSECTCLIPRECT_Record` |
 | `META_ELLIPSE` | `parseMETA_ELLIPSE_Record` | `drawEllipse` | — | — | — | `META_ELLIPSE_Record` |
-| `META_FLOODFILL` | `parseMETA_FLOODFILL_Record` | — | — | — | — | `META_FLOODFILL_Record` |
+| `META_FLOODFILL` | `parseMETA_FLOODFILL_Record` | `floodFill` | — | — | — | `META_FLOODFILL_Record` |
+| `META_FRAMEREGION` | `parseMETA_FRAMEREGION_Record` | `frameRegion` | — | — | — | `META_FRAMEREGION_Record` |
 | `META_TEXTOUT` | `parseMETA_TEXTOUT_Record` | `drawText` | — | — | — | `META_EXTTEXTOUT_Record`、`META_TEXTOUT_Record` |
 | `META_POLYPOLYGON` | `parseMETA_POLYPOLYGON_Record` | `drawPolypolygon` | — | — | — | `META_POLYPOLYGON_Record` |
+| `META_EXTFLOODFILL` | `parseMETA_EXTFLOODFILL_Record` | `extFloodFill` | — | — | — | `META_EXTFLOODFILL_Record` |
 | `META_RECTANGLE` | `parseMETA_RECTANGLE_Record` | `drawRectangle` | — | — | — | `META_RECTANGLE_Record` |
 | `META_SETPIXEL` | `parseMETA_SETPIXEL_Record` | `drawPixel` | — | — | — | `META_SETPIXEL_Record` |
 | `META_ROUNDRECT` | `parseMETA_ROUNDRECT_Record` | `drawRoundRect` | — | — | — | `META_ROUNDRECT_Record` |
@@ -160,6 +156,9 @@
 | `META_SAVEDC` | `parseMETA_SAVEDC_Record` | — | — | — | — | `META_SAVEDC_Record` |
 | `META_PIE` | `parseMETA_PIE_Record` | `drawPie` | — | — | — | `META_PIE_Record` |
 | `META_ESCAPE` | `parseMETA_ESCAPE_Record` | — | — | — | — | `META_ESCAPE_Record` |
+| `META_INVERTREGION` | `parseMETA_INVERTREGION_Record` | `invertRegion` | — | — | — | `META_INVERTREGION_Record` |
+| `META_PAINTREGION` | `parseMETA_PAINTREGION_Record` | `paintRegion` | — | — | — | `META_PAINTREGION_Record` |
+| `META_SELECTCLIPREGION` | `parseMETA_SELECTCLIPREGION_Record` | — | `clip` | — | — | `META_SELECTCLIPREGION_Record` |
 | `META_SELECTOBJECT` | `parseMETA_SELECTOBJECT_Record` | — | `brush`、`font`、`pen` | — | — | `META_CREATEBRUSHINDIRECT_Record`、`META_CREATEFONTINDIRECT_Record`、`META_CREATEPENINDIRECT_Record`、`META_SELECTOBJECT_Record` |
 | `META_SETTEXTALIGN` | `parseMETA_SETTEXTALIGN_Record` | — | `textAlign`、`textAlignMode`、`verticalAlign` | — | — | `META_SETTEXTALIGN_Record` |
 | `META_ARC` | `parseMETA_ARC_Record` | `drawArc` | — | — | — | `META_ARC_Record` |
@@ -173,6 +172,7 @@
 | `META_CREATEPENINDIRECT` | `parseMETA_CREATEPENINDIRECT_Record` | — | `pen` | — | `w.addObj` | `META_CREATEPENINDIRECT_Record` |
 | `META_CREATEFONTINDIRECT` | `parseMETA_CREATEFONTINDIRECT_Record` | — | `font` | — | `w.addObj` | `META_CREATEFONTINDIRECT_Record` |
 | `META_CREATEBRUSHINDIRECT` | `parseMETA_CREATEBRUSHINDIRECT_Record` | — | `brush` | — | `w.addObj` | `META_CREATEBRUSHINDIRECT_Record` |
+| `META_CREATEREGION` | `parseMETA_CREATEREGION_Record` | — | — | — | `w.addObj` | `META_CREATEREGION_Record` |
 
 ## 5. 规范目录追踪（242 节点）
 
