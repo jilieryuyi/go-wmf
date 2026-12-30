@@ -252,6 +252,17 @@ type wmfDc struct {
 	clip       *Rect
 	breakExtra uint16
 	breakCount uint16
+
+	// 前景 ROP2、位图拉伸模式与字符间距（P2）
+	rop2        uint16
+	stretchMode uint16
+	charExtra   uint16
+
+	// 当前选中的对象槽位；-1 表示未选择（P2）
+	selectedBrush   int
+	selectedPen     int
+	selectedFont    int
+	selectedPalette int
 }
 
 type Record interface {
@@ -359,7 +370,7 @@ func NewWMF(data []byte, opts ...Option) (*WMF, error) {
 	w.dc.textColor = "#000"
 	w.dc.fillMode = OPAQUE //TRANSPARENT //"evenodd"
 	w.dc.textAlign = "left"
-	w.dc.verticalAlign = "middle"
+	w.dc.verticalAlign = "top"
 	w.dc.brush.BrushStyle = BS_NULL
 	w.dc.polyfillmode = ALTERNATE
 
@@ -368,6 +379,8 @@ func NewWMF(data []byte, opts ...Option) (*WMF, error) {
 	w.dc.pen.PenStyle = uint16((int32(w.dc.pen.PenStyle) & int32(0-PS_JOIN_MASK-1)) | int32(PS_JOIN_ROUND&PS_JOIN_MASK))
 	w.dc.pen.PenStyle = uint16((int32(w.dc.pen.PenStyle) & int32(0-PS_TYPE_MASK-1)) | int32(PS_COSMETIC&PS_TYPE_MASK))
 	w.dc.pen.Width.X = 1
+
+	w.p2InitDC()
 
 	err := w.parseHeader()
 	if err != nil {
@@ -754,24 +767,24 @@ func (w *WMF) parseMETA_SETTEXTALIGN_Record() (Record, error) {
 	//verticalAlign string // 文本垂直对齐方式
 
 	if !w.scan {
-		if record.TextAlignmentMode&TA_RIGHT > 0 {
-			w.dc.textAlign = "right"
-		} else if record.TextAlignmentMode&TA_CENTER > 0 {
+		// TA_CENTER(0x0006) 含 TA_RIGHT(0x0002) 位，必须先判 center。
+		switch {
+		case record.TextAlignmentMode&TA_CENTER == TA_CENTER:
 			w.dc.textAlign = "center"
-		} else {
+		case record.TextAlignmentMode&TA_RIGHT != 0:
+			w.dc.textAlign = "right"
+		default:
 			w.dc.textAlign = "left"
 		}
 
-		if record.TextAlignmentMode&VTA_TOP > 0 {
-			w.dc.verticalAlign = "top"
-		} else if record.TextAlignmentMode&VTA_CENTER > 0 {
-			w.dc.verticalAlign = "middle"
-		} else if record.TextAlignmentMode&VTA_BOTTOM > 0 {
+		// TA_BOTTOM(0x0008) 与 TA_BASELINE(0x0018) 共享垂直对齐位。
+		switch record.TextAlignmentMode & (TA_BOTTOM | TA_BASELINE) {
+		case TA_BOTTOM:
 			w.dc.verticalAlign = "bottom"
-		} else if record.TextAlignmentMode&VTA_BASELINE > 0 {
+		case TA_BASELINE:
 			w.dc.verticalAlign = "baseline"
-		} else {
-			w.dc.verticalAlign = "baseline"
+		default:
+			w.dc.verticalAlign = "top"
 		}
 
 		w.dc.textAlignMode = record.TextAlignmentMode
@@ -819,6 +832,9 @@ func (w *WMF) parseMETA_SETWINDOWEXT_Record() (Record, error) {
 
 	w.dc.ww = int(record.X)
 	w.dc.wh = int(record.Y)
+	if !w.scan {
+		w.p2SyncMapping()
+	}
 
 	return record, nil
 }
@@ -896,6 +912,10 @@ func (w *WMF) parseMETA_SETTEXTCHAREXTRA_Record() (Record, error) {
 	err := binary.Read(w.r, binary.LittleEndian, &record)
 	if err != nil {
 		return nil, err
+	}
+
+	if !w.scan {
+		w.p2SetCharExtra(record.CharExtra)
 	}
 
 	return record, nil
@@ -1187,17 +1207,19 @@ func (w *WMF) parseMETA_SELECTOBJECT_Record() (Record, error) {
 	}
 
 	if !w.scan {
-		if int(record.ObjectIndex) >= len(w.objects) {
+		idx := int(record.ObjectIndex)
+		if idx >= len(w.objects) {
 			if err := w.recordInvalid(fmt.Sprintf("META_SELECTOBJECT index %d out of range (%d objects)", record.ObjectIndex, len(w.objects))); err != nil {
 				return nil, err
 			}
 			return record, nil
 		}
-		obj := w.objects[record.ObjectIndex]
+		obj := w.objects[idx]
 		switch obj.(type) {
 
 		case META_CREATEFONTINDIRECT_Record:
 			w.dc.font = obj.(META_CREATEFONTINDIRECT_Record).Font
+			w.p2MarkSelectedFont(idx)
 			break
 
 		case META_CREATEPENINDIRECT_Record:
@@ -1206,15 +1228,19 @@ func (w *WMF) parseMETA_SELECTOBJECT_Record() (Record, error) {
 			w.dc.pen.PenStyle = uint16((int32(w.dc.pen.PenStyle) & int32(0-PS_ENDCAP_MASK-1)) | int32((w.dc.pen.PenStyle)&PS_ENDCAP_MASK))
 			w.dc.pen.PenStyle = uint16((int32(w.dc.pen.PenStyle) & int32(0-PS_JOIN_MASK-1)) | int32(w.dc.pen.PenStyle&PS_JOIN_MASK))
 			w.dc.pen.PenStyle = uint16((int32(w.dc.pen.PenStyle) & int32(0-PS_TYPE_MASK-1)) | int32(int(w.dc.pen.PenStyle)&PS_TYPE_MASK))
+			w.p2MarkSelectedPen(idx)
 
 			break
 
 		case META_CREATEBRUSHINDIRECT_Record:
 			w.dc.brush = obj.(META_CREATEBRUSHINDIRECT_Record).LogBrush
+			w.p2MarkSelectedBrush(idx)
 			break
 
 		default:
-			fmt.Println("select obj not found", record.ObjectIndex)
+			if err := w.recordInvalid(fmt.Sprintf("META_SELECTOBJECT index %d is not a selectable object", record.ObjectIndex)); err != nil {
+				return nil, err
+			}
 		}
 	}
 
@@ -1234,13 +1260,26 @@ func (w *WMF) parseMETA_DELETEOBJECT_Record() (Record, error) {
 	}
 
 	if !w.scan {
-		if int(record.ObjectIndex) >= len(w.objects) {
+		idx := int(record.ObjectIndex)
+		if idx >= len(w.objects) {
 			if err := w.recordInvalid(fmt.Sprintf("META_DELETEOBJECT index %d out of range (%d objects)", record.ObjectIndex, len(w.objects))); err != nil {
 				return nil, err
 			}
 			return record, nil
 		}
-		w.objects[record.ObjectIndex] = nil
+		if w.objects[idx] == nil {
+			if err := w.recordInvalid(fmt.Sprintf("META_DELETEOBJECT index %d is not a valid object", record.ObjectIndex)); err != nil {
+				return nil, err
+			}
+			return record, nil
+		}
+		if w.p2ObjectSelected(idx) {
+			if err := w.recordInvalid(fmt.Sprintf("META_DELETEOBJECT index %d is currently selected", record.ObjectIndex)); err != nil {
+				return nil, err
+			}
+			return record, nil
+		}
+		w.objects[idx] = nil
 	}
 
 	return record, nil
@@ -1281,6 +1320,10 @@ func (w *WMF) parseMETA_SETMAPMODE_Record() (Record, error) {
 	err := binary.Read(w.r, binary.LittleEndian, &record)
 	if err != nil {
 		return nil, err
+	}
+
+	if !w.scan {
+		w.p2SetMapMode(record.MapMode)
 	}
 
 	return record, nil
@@ -1330,6 +1373,10 @@ func (w *WMF) parseMETA_SETSTRETCHBLTMODE_Record() (Record, error) {
 		}
 	}
 
+	if !w.scan {
+		w.p2SetStretchMode(record.StretchMode)
+	}
+
 	return record, nil
 }
 
@@ -1368,6 +1415,10 @@ func (w *WMF) parseMETA_SETROP2_Record() (Record, error) {
 		if err != nil {
 			return nil, err
 		}
+	}
+
+	if !w.scan {
+		w.p2SetROP2(record.DrawMode)
 	}
 
 	return record, nil
@@ -1493,15 +1544,9 @@ func (w *WMF) parseMETA_RESTOREDC_Record() (Record, error) {
 	}
 
 	if !w.scan {
-		if w.dcStackIndex <= 0 || w.dcStackIndex > len(w.dcStack) {
-			if err := w.recordInvalid(fmt.Sprintf("META_RESTOREDC with empty DC stack (index=%d)", w.dcStackIndex)); err != nil {
-				return nil, err
-			}
-			return record, nil
+		if err := w.p2RestoreDC(record.NSavedDC); err != nil {
+			return nil, err
 		}
-		w.dc = w.dcStack[w.dcStackIndex-1]
-		w.dcStack = w.dcStack[:w.dcStackIndex-1]
-		w.dcStackIndex--
 	}
 
 	return record, nil
@@ -1697,11 +1742,9 @@ func (w *WMF) parseMETA_SETVIEWPORTEXT_Record() (Record, error) {
 	}
 	w.dc.vw = int(record.X)
 	w.dc.vh = int(record.Y)
-	if w.dc.ww != 0 {
-		w.dc.mx = float64(w.dc.vw) / float64(w.dc.ww)
-	}
-	if w.dc.wh != 0 {
-		w.dc.my = float64(w.dc.vh) / float64(w.dc.wh)
+	if !w.scan {
+		w.dc.mx = w.p2RatioX()
+		w.dc.my = w.p2RatioY()
 	}
 	return record, nil
 }
@@ -1755,18 +1798,31 @@ type META_SCALEWINDOWEXT_Record struct {
 // 缩放
 func (w *WMF) parseMETA_SCALEWINDOWEXT_Record() (Record, error) {
 	var record META_SCALEWINDOWEXT_Record
-	err := binary.Read(w.r, binary.LittleEndian, &record)
-	if err != nil {
+	if err := binary.Read(w.r, binary.LittleEndian, &record.baseRecord); err != nil {
+		return nil, err
+	}
+	// 未导出字段无法由 binary.Read 反射写入，逐字段读取。
+	if err := binary.Read(w.r, binary.LittleEndian, &record.yDenom); err != nil {
+		return nil, err
+	}
+	if err := binary.Read(w.r, binary.LittleEndian, &record.yNum); err != nil {
+		return nil, err
+	}
+	if err := binary.Read(w.r, binary.LittleEndian, &record.xDenom); err != nil {
+		return nil, err
+	}
+	if err := binary.Read(w.r, binary.LittleEndian, &record.xNum); err != nil {
 		return nil, err
 	}
 
 	if !w.scan {
-		if record.xDenom != 0 {
+		if record.xDenom != 0 && record.xNum != 0 {
 			w.dc.wsx = (w.dc.wsx * float64(record.xNum)) / float64(record.xDenom)
 		}
-		if record.yDenom != 0 {
+		if record.yDenom != 0 && record.yNum != 0 {
 			w.dc.wsy = (w.dc.wsy * float64(record.yNum)) / float64(record.yDenom)
 		}
+		w.p2SyncMapping()
 	}
 
 	return record, nil
@@ -1782,23 +1838,31 @@ type META_SCALEVIEWPORTEXT_Record struct {
 
 func (w *WMF) parseMETA_SCALEVIEWPORTEXT_Record() (Record, error) {
 	var record META_SCALEVIEWPORTEXT_Record
-	err := binary.Read(w.r, binary.LittleEndian, &record)
-	if err != nil {
+	if err := binary.Read(w.r, binary.LittleEndian, &record.baseRecord); err != nil {
+		return nil, err
+	}
+	// 未导出字段无法由 binary.Read 反射写入，逐字段读取。
+	if err := binary.Read(w.r, binary.LittleEndian, &record.yDenom); err != nil {
+		return nil, err
+	}
+	if err := binary.Read(w.r, binary.LittleEndian, &record.yNum); err != nil {
+		return nil, err
+	}
+	if err := binary.Read(w.r, binary.LittleEndian, &record.xDenom); err != nil {
+		return nil, err
+	}
+	if err := binary.Read(w.r, binary.LittleEndian, &record.xNum); err != nil {
 		return nil, err
 	}
 	if !w.scan {
-		if record.xDenom != 0 {
+		if record.xDenom != 0 && record.xNum != 0 {
 			w.dc.vw = int(float64(w.dc.vw) * float64(record.xNum) / float64(record.xDenom))
 		}
-		if record.yDenom != 0 {
+		if record.yDenom != 0 && record.yNum != 0 {
 			w.dc.vh = int(float64(w.dc.vh) * float64(record.yNum) / float64(record.yDenom))
 		}
-		if w.dc.ww != 0 {
-			w.dc.mx = float64(w.dc.vw) / float64(w.dc.ww)
-		}
-		if w.dc.wh != 0 {
-			w.dc.my = float64(w.dc.vh) / float64(w.dc.wh)
-		}
+		w.dc.mx = w.p2RatioX()
+		w.dc.my = w.p2RatioY()
 	}
 	return record, nil
 }
@@ -1855,6 +1919,7 @@ func (w *WMF) addObj(obj interface{}) {
 	}
 
 	w.objects[i] = obj
+	w.p2NoteObjectCreated(i, obj)
 }
 
 func (w *WMF) parseMETA_CREATEPALETTE_Record() (Record, error) {
@@ -2519,49 +2584,13 @@ func (w *WMF) Size() (uint16, uint16) {
 }
 
 func (w *WMF) toAbsoluteY(y float64) float64 {
-	var p float64 = 1
-	if w.dc.wh > 0 {
-		p = 1
-	} else {
-		p = -1
-	}
-
-	yy := p * (float64(w.dc.my)*float64(y) - (float64(w.dc.wy) + float64(w.dc.woy))) / float64(w.dc.wsy)
-	if w.Header.Inch > 0 {
-		//yy = yy / float64(w.Header.Inch)
-	}
-	// 像素型设备（RasterDevice）的画布已经按 w.scale 缩过，几何必须同比缩。
-	if w.scale > 0 && w.scale != 1 {
-		yy *= w.scale
-	}
-
-	if yy < 0 {
-		yy = 0 - yy
-	}
-	return yy
+	_, dy := w.logicalToDevice(0, y)
+	return dy
 }
 
 func (w *WMF) toAbsoluteX(x float64) float64 {
-	var p float64 = 1
-	if w.dc.ww > 0 {
-		p = 1
-	} else {
-		p = -1
-	}
-
-	xx := p * float64(float64(w.dc.mx)*float64(x)-float64(w.dc.wx+w.dc.wox)) / float64(w.dc.wsx)
-	if w.Header.Inch > 0 {
-		//xx = xx / float64(w.Header.Inch)
-	}
-	// 像素型设备（RasterDevice）的画布已经按 w.scale 缩过，几何必须同比缩。
-	if w.scale > 0 && w.scale != 1 {
-		xx *= w.scale
-	}
-
-	if xx < 0 {
-		xx = 0 - xx
-	}
-	return xx
+	dx, _ := w.logicalToDevice(x, 0)
+	return dx
 }
 
 // fitScaledDevice 标记「把 DC 窗口坐标直接当像素画」的设备。

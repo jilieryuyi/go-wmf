@@ -536,55 +536,55 @@ type covParserEntry struct {
 }
 
 var covExpectedParsers = []covParserEntry{
-	{"META_SETBKMODE", 390, "parseMETA_SETBKMODE_Record", "wmf.go", 649},
-	{"META_SETMAPMODE", 414, "parseMETA_SETMAPMODE_Record", "wmf.go", 1279},
-	{"META_SETROP2", 421, "parseMETA_SETROP2_Record", "wmf.go", 1346},
-	{"META_SETPOLYFILLMODE", 422, "parseMETA_SETPOLYFILLMODE_Record", "wmf.go", 1384},
-	{"META_SETSTRETCHBLTMODE", 417, "parseMETA_SETSTRETCHBLTMODE_Record", "wmf.go", 1306},
-	{"META_SETTEXTCHAREXTRA", 403, "parseMETA_SETTEXTCHAREXTRA_Record", "wmf.go", 894},
-	{"META_RESTOREDC", 427, "parseMETA_RESTOREDC_Record", "wmf.go", 1488},
-	{"META_SETBKCOLOR", 391, "parseMETA_SETBKCOLOR_Record", "wmf.go", 704},
-	{"META_SETTEXTCOLOR", 408, "parseMETA_SETTEXTCOLOR_Record", "wmf.go", 1084},
-	{"META_OFFSETVIEWPORTORG", 435, "parseMETA_OFFSETVIEWPORTORG_Record", "wmf.go", 1734},
-	{"META_LINETO", 441, "parseMETA_LINETO_Record", "wmf.go", 2005},
-	{"META_MOVETO", 409, "parseMETA_MOVETO_Record", "wmf.go", 1106},
-	{"META_SELECTPALETTE", 452, "parseMETA_SELECTPALETTE_Record", "records_draw.go", 156},
-	{"META_POLYGON", 428, "parseMETA_POLYGON_Record", "wmf.go", 1523},
-	{"META_POLYLINE", 430, "parseMETA_POLYLINE_Record", "wmf.go", 1600},
-	{"META_SETTEXTJUSTIFICATION", 455, "parseMETA_SETTEXTJUSTIFICATION_Record", "records_draw.go", 219},
-	{"META_SETWINDOWORG", 393, "parseMETA_SETWINDOWORG_Record", "wmf.go", 790},
-	{"META_SETWINDOWEXT", 394, "parseMETA_SETWINDOWEXT_Record", "wmf.go", 813},
-	{"META_SETVIEWPORTORG", 432, "parseMETA_SETVIEWPORTORG_Record", "wmf.go", 1673},
-	{"META_SETVIEWPORTEXT", 433, "parseMETA_SETVIEWPORTEXT_Record", "wmf.go", 1692},
-	{"META_OFFSETWINDOWORG", 434, "parseMETA_OFFSETWINDOWORG_Record", "wmf.go", 1715},
-	{"META_SCALEWINDOWEXT", 436, "parseMETA_SCALEWINDOWEXT_Record", "wmf.go", 1756},
-	{"META_SCALEVIEWPORTEXT", 437, "parseMETA_SCALEVIEWPORTEXT_Record", "wmf.go", 1783},
-	{"META_EXCLUDECLIPRECT", 454, "parseMETA_EXCLUDECLIPRECT_Record", "records_draw.go", 203},
-	{"META_INTERSECTCLIPRECT", 453, "parseMETA_INTERSECTCLIPRECT_Record", "records_draw.go", 178},
-	{"META_ELLIPSE", 429, "parseMETA_ELLIPSE_Record", "wmf.go", 1580},
-	{"META_FLOODFILL", 438, "parseMETA_FLOODFILL_Record", "wmf.go", 1813},
-	{"META_TEXTOUT", 406, "parseMETA_TEXTOUT_Record", "records_draw.go", 453},
-	{"META_POLYPOLYGON", 440, "parseMETA_POLYPOLYGON_Record", "wmf.go", 1923},
-	{"META_RECTANGLE", 431, "parseMETA_RECTANGLE_Record", "wmf.go", 1653},
-	{"META_SETPIXEL", 448, "parseMETA_SETPIXEL_Record", "records_draw.go", 118},
-	{"META_ROUNDRECT", 447, "parseMETA_ROUNDRECT_Record", "records_draw.go", 99},
-	{"META_PATBLT", 449, "parseMETA_PATBLT_Record", "records_draw.go", 139},
-	{"META_SAVEDC", 413, "parseMETA_SAVEDC_Record", "wmf.go", 1253},
-	{"META_PIE", 446, "parseMETA_PIE_Record", "records_draw.go", 77},
-	{"META_ESCAPE", 399, "parseMETA_ESCAPE_Record", "wmf.go", 837},
-	{"META_SELECTOBJECT", 411, "parseMETA_SELECTOBJECT_Record", "wmf.go", 1182},
-	{"META_SETTEXTALIGN", 392, "parseMETA_SETTEXTALIGN_Record", "wmf.go", 728},
-	{"META_ARC", 444, "parseMETA_ARC_Record", "records_draw.go", 29},
-	{"META_CHORD", 445, "parseMETA_CHORD_Record", "records_draw.go", 53},
-	{"META_EXTTEXTOUT", 405, "parseMETA_EXTTEXTOUT_Record", "wmf.go", 951},
-	{"META_DIBBITBLT", 451, "parseMETA_DIBBITBLT_Record", "records_draw.go", 355},
-	{"META_DIBSTRETCHBLT", 450, "parseMETA_DIBSTRETCHBLT_Record", "records_draw.go", 263},
-	{"META_STRETCHDIB", 442, "parseMETA_STRETCHDIB_Record", "wmf.go", 2168},
-	{"META_DELETEOBJECT", 412, "parseMETA_DELETEOBJECT_Record", "wmf.go", 1229},
-	{"META_CREATEPALETTE", 439, "parseMETA_CREATEPALETTE_Record", "wmf.go", 1860},
-	{"META_CREATEPENINDIRECT", 424, "parseMETA_CREATEPENINDIRECT_Record", "wmf.go", 1457},
-	{"META_CREATEFONTINDIRECT", 410, "parseMETA_CREATEFONTINDIRECT_Record", "wmf.go", 1157},
-	{"META_CREATEBRUSHINDIRECT", 423, "parseMETA_CREATEBRUSHINDIRECT_Record", "wmf.go", 1431},
+	{"META_SETBKMODE", 403, "parseMETA_SETBKMODE_Record", "wmf.go", 662},
+	{"META_SETMAPMODE", 427, "parseMETA_SETMAPMODE_Record", "wmf.go", 1318},
+	{"META_SETROP2", 434, "parseMETA_SETROP2_Record", "wmf.go", 1393},
+	{"META_SETPOLYFILLMODE", 435, "parseMETA_SETPOLYFILLMODE_Record", "wmf.go", 1435},
+	{"META_SETSTRETCHBLTMODE", 430, "parseMETA_SETSTRETCHBLTMODE_Record", "wmf.go", 1349},
+	{"META_SETTEXTCHAREXTRA", 416, "parseMETA_SETTEXTCHAREXTRA_Record", "wmf.go", 910},
+	{"META_RESTOREDC", 440, "parseMETA_RESTOREDC_Record", "wmf.go", 1539},
+	{"META_SETBKCOLOR", 404, "parseMETA_SETBKCOLOR_Record", "wmf.go", 717},
+	{"META_SETTEXTCOLOR", 421, "parseMETA_SETTEXTCOLOR_Record", "wmf.go", 1104},
+	{"META_OFFSETVIEWPORTORG", 448, "parseMETA_OFFSETVIEWPORTORG_Record", "wmf.go", 1777},
+	{"META_LINETO", 454, "parseMETA_LINETO_Record", "wmf.go", 2070},
+	{"META_MOVETO", 422, "parseMETA_MOVETO_Record", "wmf.go", 1126},
+	{"META_SELECTPALETTE", 465, "parseMETA_SELECTPALETTE_Record", "records_draw.go", 156},
+	{"META_POLYGON", 441, "parseMETA_POLYGON_Record", "wmf.go", 1568},
+	{"META_POLYLINE", 443, "parseMETA_POLYLINE_Record", "wmf.go", 1645},
+	{"META_SETTEXTJUSTIFICATION", 468, "parseMETA_SETTEXTJUSTIFICATION_Record", "records_draw.go", 232},
+	{"META_SETWINDOWORG", 406, "parseMETA_SETWINDOWORG_Record", "wmf.go", 803},
+	{"META_SETWINDOWEXT", 407, "parseMETA_SETWINDOWEXT_Record", "wmf.go", 826},
+	{"META_SETVIEWPORTORG", 445, "parseMETA_SETVIEWPORTORG_Record", "wmf.go", 1718},
+	{"META_SETVIEWPORTEXT", 446, "parseMETA_SETVIEWPORTEXT_Record", "wmf.go", 1737},
+	{"META_OFFSETWINDOWORG", 447, "parseMETA_OFFSETWINDOWORG_Record", "wmf.go", 1758},
+	{"META_SCALEWINDOWEXT", 449, "parseMETA_SCALEWINDOWEXT_Record", "wmf.go", 1799},
+	{"META_SCALEVIEWPORTEXT", 450, "parseMETA_SCALEVIEWPORTEXT_Record", "wmf.go", 1839},
+	{"META_EXCLUDECLIPRECT", 467, "parseMETA_EXCLUDECLIPRECT_Record", "records_draw.go", 216},
+	{"META_INTERSECTCLIPRECT", 466, "parseMETA_INTERSECTCLIPRECT_Record", "records_draw.go", 191},
+	{"META_ELLIPSE", 442, "parseMETA_ELLIPSE_Record", "wmf.go", 1625},
+	{"META_FLOODFILL", 451, "parseMETA_FLOODFILL_Record", "wmf.go", 1877},
+	{"META_TEXTOUT", 419, "parseMETA_TEXTOUT_Record", "records_draw.go", 466},
+	{"META_POLYPOLYGON", 453, "parseMETA_POLYPOLYGON_Record", "wmf.go", 1988},
+	{"META_RECTANGLE", 444, "parseMETA_RECTANGLE_Record", "wmf.go", 1698},
+	{"META_SETPIXEL", 461, "parseMETA_SETPIXEL_Record", "records_draw.go", 118},
+	{"META_ROUNDRECT", 460, "parseMETA_ROUNDRECT_Record", "records_draw.go", 99},
+	{"META_PATBLT", 462, "parseMETA_PATBLT_Record", "records_draw.go", 139},
+	{"META_SAVEDC", 426, "parseMETA_SAVEDC_Record", "wmf.go", 1292},
+	{"META_PIE", 459, "parseMETA_PIE_Record", "records_draw.go", 77},
+	{"META_ESCAPE", 412, "parseMETA_ESCAPE_Record", "wmf.go", 853},
+	{"META_SELECTOBJECT", 424, "parseMETA_SELECTOBJECT_Record", "wmf.go", 1202},
+	{"META_SETTEXTALIGN", 405, "parseMETA_SETTEXTALIGN_Record", "wmf.go", 741},
+	{"META_ARC", 457, "parseMETA_ARC_Record", "records_draw.go", 29},
+	{"META_CHORD", 458, "parseMETA_CHORD_Record", "records_draw.go", 53},
+	{"META_EXTTEXTOUT", 418, "parseMETA_EXTTEXTOUT_Record", "wmf.go", 971},
+	{"META_DIBBITBLT", 464, "parseMETA_DIBBITBLT_Record", "records_draw.go", 368},
+	{"META_DIBSTRETCHBLT", 463, "parseMETA_DIBSTRETCHBLT_Record", "records_draw.go", 276},
+	{"META_STRETCHDIB", 455, "parseMETA_STRETCHDIB_Record", "wmf.go", 2233},
+	{"META_DELETEOBJECT", 425, "parseMETA_DELETEOBJECT_Record", "wmf.go", 1255},
+	{"META_CREATEPALETTE", 452, "parseMETA_CREATEPALETTE_Record", "wmf.go", 1925},
+	{"META_CREATEPENINDIRECT", 437, "parseMETA_CREATEPENINDIRECT_Record", "wmf.go", 1508},
+	{"META_CREATEFONTINDIRECT", 423, "parseMETA_CREATEFONTINDIRECT_Record", "wmf.go", 1177},
+	{"META_CREATEBRUSHINDIRECT", 436, "parseMETA_CREATEBRUSHINDIRECT_Record", "wmf.go", 1482},
 }
 
 func covReadFile(t *testing.T, path string) []byte {
@@ -1310,12 +1310,12 @@ var covExpectedSpecOnlyRecords = []covRecord{
 		},
 		LowercaseModal:   []covRule{},
 		Status:           "部分实现",
-		StatusBasis:      "由 parseHeader (wmf.go:535) 按位置读取，未注册到 parser 映射；缺少规范要求的部分校验（见 gaps）。",
+		StatusBasis:      "由 parseHeader (wmf.go:548) 按位置读取，未注册到 parser 映射；缺少规范要求的部分校验（见 gaps）。",
 		ParserRegistered: false,
 		RegisterLine:     nil,
 		ParseFunc:        covStrPtr("parseHeader"),
 		ParseFile:        covStrPtr("wmf.go"),
-		ParseLine:        covIntPtr(535),
+		ParseLine:        covIntPtr(548),
 		Analysis:         nil,
 		TestRefs: []covTestRef{
 			{Test: "TestNewWMFTestdata", Via: "sample:testdata/2doorvan.wmf"},
@@ -1359,12 +1359,12 @@ var covExpectedSpecOnlyRecords = []covRecord{
 		},
 		LowercaseModal:   []covRule{},
 		Status:           "部分实现",
-		StatusBasis:      "由 parseHeader (wmf.go:535) 通过 Key==0x9AC6CDD7 识别并读取，未注册到 parser 映射；未校验 Checksum 与部分字段约束（见 gaps）。",
+		StatusBasis:      "由 parseHeader (wmf.go:548) 通过 Key==0x9AC6CDD7 识别并读取，未注册到 parser 映射；未校验 Checksum 与部分字段约束（见 gaps）。",
 		ParserRegistered: false,
 		RegisterLine:     nil,
 		ParseFunc:        covStrPtr("parseHeader"),
 		ParseFile:        covStrPtr("wmf.go"),
-		ParseLine:        covIntPtr(535),
+		ParseLine:        covIntPtr(548),
 		Analysis:         nil,
 		TestRefs: []covTestRef{
 			{Test: "TestNewWMFTestdata", Via: "sample:testdata/2doorvan.wmf"},
@@ -1903,7 +1903,7 @@ func TestCoverageRecords(t *testing.T) {
 	seenLink := map[string]string{}
 	seenSummary := map[string]string{}
 	constTemplate := "已注册 parser %s(%s)（wmf.go:%d），但字段/语义与后端能力仅部分覆盖；差异见 gaps。"
-	eofBasis := "常量已声明；parseRecords (wmf.go:2397) 以 record.RecordFunction == META_EOF 直接 break，未注册 parser；未校验 RecordSize==3 与尾随字节。"
+	eofBasis := "常量已声明；parseRecords (wmf.go:2462) 以 record.RecordFunction == META_EOF 直接 break，未注册 parser；未校验 RecordSize==3 与尾随字节。"
 	setrelabsBasis := "规范 2.3.5.21 META_SETRELABS Record 摘要：The META_SETRELABS Record is reserved and not supported.；源码声明常量但未注册 parser，记录流走通用跳过路径；仍需按 P1 安全边界解析并测试。"
 	genericBasis := "常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。"
 	eofNote := "parseRecords 内 `record.RecordFunction == META_EOF` 特判 break"
@@ -2003,8 +2003,8 @@ func TestCoverageRecords(t *testing.T) {
 			if r.ParseNote == nil || *r.ParseNote != eofNote {
 				t.Errorf("%s: parseNote got %v, want %q", r.Name, r.ParseNote, eofNote)
 			}
-			if r.ParseFile == nil || *r.ParseFile != "wmf.go" || r.ParseLine == nil || *r.ParseLine != 2397 {
-				t.Errorf("%s: parseFile/parseLine got %v/%v, want wmf.go/2397", r.Name, covDerefStr(r.ParseFile), covDerefInt(r.ParseLine))
+			if r.ParseFile == nil || *r.ParseFile != "wmf.go" || r.ParseLine == nil || *r.ParseLine != 2462 {
+				t.Errorf("%s: parseFile/parseLine got %v/%v, want wmf.go/2462", r.Name, covDerefStr(r.ParseFile), covDerefInt(r.ParseLine))
 			}
 			if r.IgnoreBasis != nil || r.Note != nil {
 				t.Errorf("%s: ignoreBasis/note should be nil", r.Name)
@@ -2288,7 +2288,7 @@ func TestCoverageSpecOnly(t *testing.T) {
 			if r.Note != nil {
 				t.Errorf("%s: note should be nil", r.Name)
 			}
-			if r.ParseFunc == nil || *r.ParseFunc != "parseHeader" || r.ParseFile == nil || *r.ParseFile != "wmf.go" || r.ParseLine == nil || *r.ParseLine != 535 {
+			if r.ParseFunc == nil || *r.ParseFunc != "parseHeader" || r.ParseFile == nil || *r.ParseFile != "wmf.go" || r.ParseLine == nil || *r.ParseLine != 548 {
 				t.Errorf("%s: parse metadata got (%v,%v,%v)", r.Name, covDerefStr(r.ParseFunc), covDerefStr(r.ParseFile), covDerefInt(r.ParseLine))
 			}
 		}

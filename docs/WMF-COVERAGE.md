@@ -224,84 +224,84 @@
 
 | 记录 | Section | 状态 | 依据 | 后端 | 备注 |
 | --- | --- | --- | --- | --- | --- |
-| `META_HEADER` | 2.3.2.2 | 部分实现 | 由 parseHeader (wmf.go:535) 按位置读取，未注册到 parser 映射；缺少规范要求的部分校验（见 gaps）。 | 支持/支持 |  |
-| `META_PLACEABLE` | 2.3.2.3 | 部分实现 | 由 parseHeader (wmf.go:535) 通过 Key==0x9AC6CDD7 识别并读取，未注册到 parser 映射；未校验 Checksum 与部分字段约束（见 gaps）。 | 支持/支持 |  |
+| `META_HEADER` | 2.3.2.2 | 部分实现 | 由 parseHeader (wmf.go:548) 按位置读取，未注册到 parser 映射；缺少规范要求的部分校验（见 gaps）。 | 支持/支持 |  |
+| `META_PLACEABLE` | 2.3.2.3 | 部分实现 | 由 parseHeader (wmf.go:548) 通过 Key==0x9AC6CDD7 识别并读取，未注册到 parser 映射；未校验 Checksum 与部分字段约束（见 gaps）。 | 支持/支持 |  |
 | `META_ESCAPE_ENHANCED_METAFILE` | 2.3.6.25 | 未实现 | 规范 2.3.6.25 定义；源码无常量声明、无 parser；META_ESCAPE 记录仅按通用 payload 跳过，未解析 EscapeFunction 0x000F 的增强元文件数据。 | 忽略/忽略 | 作为 META_ESCAPE (0x0626) 的 EscapeFunction 0x000F 载体；源码未声明该常量与 parser。 |
 
 ### 4.2 状态依据与解析备注
 
-- `META_EOF`（2.3.2.1）：常量已声明；parseRecords (wmf.go:2397) 以 record.RecordFunction == META_EOF 直接 break，未注册 parser；未校验 RecordSize==3 与尾随字节。；parseNote: parseRecords 内 `record.RecordFunction == META_EOF` 特判 break
+- `META_EOF`（2.3.2.1）：常量已声明；parseRecords (wmf.go:2462) 以 record.RecordFunction == META_EOF 直接 break，未注册 parser；未校验 RecordSize==3 与尾随字节。；parseNote: parseRecords 内 `record.RecordFunction == META_EOF` 特判 break
 - `META_REALIZEPALETTE`（2.3.5.8）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
 - `META_SETPALENTRIES`（2.3.5.19）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
-- `META_SETBKMODE`（2.3.5.15）：已注册 parser parseMETA_SETBKMODE_Record(wmf.go)（wmf.go:390），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SETMAPMODE`（2.3.5.17）：已注册 parser parseMETA_SETMAPMODE_Record(wmf.go)（wmf.go:414），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SETROP2`（2.3.5.22）：已注册 parser parseMETA_SETROP2_Record(wmf.go)（wmf.go:421），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETBKMODE`（2.3.5.15）：已注册 parser parseMETA_SETBKMODE_Record(wmf.go)（wmf.go:403），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETMAPMODE`（2.3.5.17）：已注册 parser parseMETA_SETMAPMODE_Record(wmf.go)（wmf.go:427），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETROP2`（2.3.5.22）：已注册 parser parseMETA_SETROP2_Record(wmf.go)（wmf.go:434），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
 - `META_SETRELABS`（2.3.5.21）：规范 2.3.5.21 META_SETRELABS Record 摘要：The META_SETRELABS Record is reserved and not supported.；源码声明常量但未注册 parser，记录流走通用跳过路径；仍需按 P1 安全边界解析并测试。；ignoreBasis: MS-WMF 2.3.5.21 META_SETRELABS Record: The META_SETRELABS Record is reserved and not supported.
-- `META_SETPOLYFILLMODE`（2.3.5.20）：已注册 parser parseMETA_SETPOLYFILLMODE_Record(wmf.go)（wmf.go:422），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SETSTRETCHBLTMODE`（2.3.5.23）：已注册 parser parseMETA_SETSTRETCHBLTMODE_Record(wmf.go)（wmf.go:417），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SETTEXTCHAREXTRA`（2.3.5.25）：已注册 parser parseMETA_SETTEXTCHAREXTRA_Record(wmf.go)（wmf.go:403），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_RESTOREDC`（2.3.5.10）：已注册 parser parseMETA_RESTOREDC_Record(wmf.go)（wmf.go:427），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETPOLYFILLMODE`（2.3.5.20）：已注册 parser parseMETA_SETPOLYFILLMODE_Record(wmf.go)（wmf.go:435），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETSTRETCHBLTMODE`（2.3.5.23）：已注册 parser parseMETA_SETSTRETCHBLTMODE_Record(wmf.go)（wmf.go:430），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETTEXTCHAREXTRA`（2.3.5.25）：已注册 parser parseMETA_SETTEXTCHAREXTRA_Record(wmf.go)（wmf.go:416），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_RESTOREDC`（2.3.5.10）：已注册 parser parseMETA_RESTOREDC_Record(wmf.go)（wmf.go:440），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
 - `META_RESIZEPALETTE`（2.3.5.9）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
 - `META_DIBCREATEPATTERNBRUSH`（2.3.4.8）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
 - `META_SETLAYOUT`（2.3.5.16）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
-- `META_SETBKCOLOR`（2.3.5.14）：已注册 parser parseMETA_SETBKCOLOR_Record(wmf.go)（wmf.go:391），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SETTEXTCOLOR`（2.3.5.26）：已注册 parser parseMETA_SETTEXTCOLOR_Record(wmf.go)（wmf.go:408），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_OFFSETVIEWPORTORG`（2.3.5.6）：已注册 parser parseMETA_OFFSETVIEWPORTORG_Record(wmf.go)（wmf.go:435），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_LINETO`（2.3.3.10）：已注册 parser parseMETA_LINETO_Record(wmf.go)（wmf.go:441），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_MOVETO`（2.3.5.4）：已注册 parser parseMETA_MOVETO_Record(wmf.go)（wmf.go:409），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETBKCOLOR`（2.3.5.14）：已注册 parser parseMETA_SETBKCOLOR_Record(wmf.go)（wmf.go:404），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETTEXTCOLOR`（2.3.5.26）：已注册 parser parseMETA_SETTEXTCOLOR_Record(wmf.go)（wmf.go:421），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_OFFSETVIEWPORTORG`（2.3.5.6）：已注册 parser parseMETA_OFFSETVIEWPORTORG_Record(wmf.go)（wmf.go:448），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_LINETO`（2.3.3.10）：已注册 parser parseMETA_LINETO_Record(wmf.go)（wmf.go:454），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_MOVETO`（2.3.5.4）：已注册 parser parseMETA_MOVETO_Record(wmf.go)（wmf.go:422），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
 - `META_OFFSETCLIPRGN`（2.3.5.5）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
 - `META_FILLREGION`（2.3.3.6）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
 - `META_SETMAPPERFLAGS`（2.3.5.18）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
-- `META_SELECTPALETTE`（2.3.4.11）：已注册 parser parseMETA_SELECTPALETTE_Record(records_draw.go)（wmf.go:452），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_POLYGON`（2.3.3.15）：已注册 parser parseMETA_POLYGON_Record(wmf.go)（wmf.go:428），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_POLYLINE`（2.3.3.14）：已注册 parser parseMETA_POLYLINE_Record(wmf.go)（wmf.go:430），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SETTEXTJUSTIFICATION`（2.3.5.27）：已注册 parser parseMETA_SETTEXTJUSTIFICATION_Record(records_draw.go)（wmf.go:455），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SETWINDOWORG`（2.3.5.31）：已注册 parser parseMETA_SETWINDOWORG_Record(wmf.go)（wmf.go:393），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SETWINDOWEXT`（2.3.5.30）：已注册 parser parseMETA_SETWINDOWEXT_Record(wmf.go)（wmf.go:394），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SETVIEWPORTORG`（2.3.5.29）：已注册 parser parseMETA_SETVIEWPORTORG_Record(wmf.go)（wmf.go:432），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SETVIEWPORTEXT`（2.3.5.28）：已注册 parser parseMETA_SETVIEWPORTEXT_Record(wmf.go)（wmf.go:433），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_OFFSETWINDOWORG`（2.3.5.7）：已注册 parser parseMETA_OFFSETWINDOWORG_Record(wmf.go)（wmf.go:434），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SCALEWINDOWEXT`（2.3.5.13）：已注册 parser parseMETA_SCALEWINDOWEXT_Record(wmf.go)（wmf.go:436），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SCALEVIEWPORTEXT`（2.3.5.12）：已注册 parser parseMETA_SCALEVIEWPORTEXT_Record(wmf.go)（wmf.go:437），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_EXCLUDECLIPRECT`（2.3.5.2）：已注册 parser parseMETA_EXCLUDECLIPRECT_Record(records_draw.go)（wmf.go:454），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_INTERSECTCLIPRECT`（2.3.5.3）：已注册 parser parseMETA_INTERSECTCLIPRECT_Record(records_draw.go)（wmf.go:453），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_ELLIPSE`（2.3.3.3）：已注册 parser parseMETA_ELLIPSE_Record(wmf.go)（wmf.go:429），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_FLOODFILL`（2.3.3.7）：已注册 parser parseMETA_FLOODFILL_Record(wmf.go)（wmf.go:438），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SELECTPALETTE`（2.3.4.11）：已注册 parser parseMETA_SELECTPALETTE_Record(records_draw.go)（wmf.go:465），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_POLYGON`（2.3.3.15）：已注册 parser parseMETA_POLYGON_Record(wmf.go)（wmf.go:441），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_POLYLINE`（2.3.3.14）：已注册 parser parseMETA_POLYLINE_Record(wmf.go)（wmf.go:443），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETTEXTJUSTIFICATION`（2.3.5.27）：已注册 parser parseMETA_SETTEXTJUSTIFICATION_Record(records_draw.go)（wmf.go:468），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETWINDOWORG`（2.3.5.31）：已注册 parser parseMETA_SETWINDOWORG_Record(wmf.go)（wmf.go:406），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETWINDOWEXT`（2.3.5.30）：已注册 parser parseMETA_SETWINDOWEXT_Record(wmf.go)（wmf.go:407），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETVIEWPORTORG`（2.3.5.29）：已注册 parser parseMETA_SETVIEWPORTORG_Record(wmf.go)（wmf.go:445），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETVIEWPORTEXT`（2.3.5.28）：已注册 parser parseMETA_SETVIEWPORTEXT_Record(wmf.go)（wmf.go:446），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_OFFSETWINDOWORG`（2.3.5.7）：已注册 parser parseMETA_OFFSETWINDOWORG_Record(wmf.go)（wmf.go:447），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SCALEWINDOWEXT`（2.3.5.13）：已注册 parser parseMETA_SCALEWINDOWEXT_Record(wmf.go)（wmf.go:449），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SCALEVIEWPORTEXT`（2.3.5.12）：已注册 parser parseMETA_SCALEVIEWPORTEXT_Record(wmf.go)（wmf.go:450），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_EXCLUDECLIPRECT`（2.3.5.2）：已注册 parser parseMETA_EXCLUDECLIPRECT_Record(records_draw.go)（wmf.go:467），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_INTERSECTCLIPRECT`（2.3.5.3）：已注册 parser parseMETA_INTERSECTCLIPRECT_Record(records_draw.go)（wmf.go:466），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_ELLIPSE`（2.3.3.3）：已注册 parser parseMETA_ELLIPSE_Record(wmf.go)（wmf.go:442），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_FLOODFILL`（2.3.3.7）：已注册 parser parseMETA_FLOODFILL_Record(wmf.go)（wmf.go:451），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
 - `META_FRAMEREGION`（2.3.3.8）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
 - `META_ANIMATEPALETTE`（2.3.5.1）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
-- `META_TEXTOUT`（2.3.3.20）：已注册 parser parseMETA_TEXTOUT_Record(records_draw.go)（wmf.go:406），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_POLYPOLYGON`（2.3.3.16）：已注册 parser parseMETA_POLYPOLYGON_Record(wmf.go)（wmf.go:440），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_TEXTOUT`（2.3.3.20）：已注册 parser parseMETA_TEXTOUT_Record(records_draw.go)（wmf.go:419），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_POLYPOLYGON`（2.3.3.16）：已注册 parser parseMETA_POLYPOLYGON_Record(wmf.go)（wmf.go:453），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
 - `META_EXTFLOODFILL`（2.3.3.4）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
-- `META_RECTANGLE`（2.3.3.17）：已注册 parser parseMETA_RECTANGLE_Record(wmf.go)（wmf.go:431），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SETPIXEL`（2.3.3.19）：已注册 parser parseMETA_SETPIXEL_Record(records_draw.go)（wmf.go:448），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_ROUNDRECT`（2.3.3.18）：已注册 parser parseMETA_ROUNDRECT_Record(records_draw.go)（wmf.go:447），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_PATBLT`（2.3.3.12）：已注册 parser parseMETA_PATBLT_Record(records_draw.go)（wmf.go:449），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SAVEDC`（2.3.5.11）：已注册 parser parseMETA_SAVEDC_Record(wmf.go)（wmf.go:413），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_PIE`（2.3.3.13）：已注册 parser parseMETA_PIE_Record(records_draw.go)（wmf.go:446），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_RECTANGLE`（2.3.3.17）：已注册 parser parseMETA_RECTANGLE_Record(wmf.go)（wmf.go:444），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETPIXEL`（2.3.3.19）：已注册 parser parseMETA_SETPIXEL_Record(records_draw.go)（wmf.go:461），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_ROUNDRECT`（2.3.3.18）：已注册 parser parseMETA_ROUNDRECT_Record(records_draw.go)（wmf.go:460），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_PATBLT`（2.3.3.12）：已注册 parser parseMETA_PATBLT_Record(records_draw.go)（wmf.go:462），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SAVEDC`（2.3.5.11）：已注册 parser parseMETA_SAVEDC_Record(wmf.go)（wmf.go:426），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_PIE`（2.3.3.13）：已注册 parser parseMETA_PIE_Record(records_draw.go)（wmf.go:459），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
 - `META_STRETCHBLT`（2.3.1.5）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
-- `META_ESCAPE`（2.3.6.1）：已注册 parser parseMETA_ESCAPE_Record(wmf.go)（wmf.go:399），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_ESCAPE`（2.3.6.1）：已注册 parser parseMETA_ESCAPE_Record(wmf.go)（wmf.go:412），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
 - `META_INVERTREGION`（2.3.3.9）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
 - `META_PAINTREGION`（2.3.3.11）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
 - `META_SELECTCLIPREGION`（2.3.4.9）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
-- `META_SELECTOBJECT`（2.3.4.10）：已注册 parser parseMETA_SELECTOBJECT_Record(wmf.go)（wmf.go:411），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_SETTEXTALIGN`（2.3.5.24）：已注册 parser parseMETA_SETTEXTALIGN_Record(wmf.go)（wmf.go:392），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_ARC`（2.3.3.1）：已注册 parser parseMETA_ARC_Record(records_draw.go)（wmf.go:444），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_CHORD`（2.3.3.2）：已注册 parser parseMETA_CHORD_Record(records_draw.go)（wmf.go:445），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SELECTOBJECT`（2.3.4.10）：已注册 parser parseMETA_SELECTOBJECT_Record(wmf.go)（wmf.go:424），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_SETTEXTALIGN`（2.3.5.24）：已注册 parser parseMETA_SETTEXTALIGN_Record(wmf.go)（wmf.go:405），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_ARC`（2.3.3.1）：已注册 parser parseMETA_ARC_Record(records_draw.go)（wmf.go:457），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_CHORD`（2.3.3.2）：已注册 parser parseMETA_CHORD_Record(records_draw.go)（wmf.go:458），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
 - `META_BITBLT`（2.3.1.1）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
-- `META_EXTTEXTOUT`（2.3.3.5）：已注册 parser parseMETA_EXTTEXTOUT_Record(wmf.go)（wmf.go:405），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_EXTTEXTOUT`（2.3.3.5）：已注册 parser parseMETA_EXTTEXTOUT_Record(wmf.go)（wmf.go:418），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
 - `META_SETDIBTODEV`（2.3.1.4）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
-- `META_DIBBITBLT`（2.3.1.2）：已注册 parser parseMETA_DIBBITBLT_Record(records_draw.go)（wmf.go:451），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_DIBSTRETCHBLT`（2.3.1.3）：已注册 parser parseMETA_DIBSTRETCHBLT_Record(records_draw.go)（wmf.go:450），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_STRETCHDIB`（2.3.1.6）：已注册 parser parseMETA_STRETCHDIB_Record(wmf.go)（wmf.go:442），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_DELETEOBJECT`（2.3.4.7）：已注册 parser parseMETA_DELETEOBJECT_Record(wmf.go)（wmf.go:412），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_CREATEPALETTE`（2.3.4.3）：已注册 parser parseMETA_CREATEPALETTE_Record(wmf.go)（wmf.go:439），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_DIBBITBLT`（2.3.1.2）：已注册 parser parseMETA_DIBBITBLT_Record(records_draw.go)（wmf.go:464），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_DIBSTRETCHBLT`（2.3.1.3）：已注册 parser parseMETA_DIBSTRETCHBLT_Record(records_draw.go)（wmf.go:463），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_STRETCHDIB`（2.3.1.6）：已注册 parser parseMETA_STRETCHDIB_Record(wmf.go)（wmf.go:455），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_DELETEOBJECT`（2.3.4.7）：已注册 parser parseMETA_DELETEOBJECT_Record(wmf.go)（wmf.go:425），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_CREATEPALETTE`（2.3.4.3）：已注册 parser parseMETA_CREATEPALETTE_Record(wmf.go)（wmf.go:452），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
 - `META_CREATEPATTERNBRUSH`（2.3.4.4）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
-- `META_CREATEPENINDIRECT`（2.3.4.5）：已注册 parser parseMETA_CREATEPENINDIRECT_Record(wmf.go)（wmf.go:424），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_CREATEFONTINDIRECT`（2.3.4.2）：已注册 parser parseMETA_CREATEFONTINDIRECT_Record(wmf.go)（wmf.go:410），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
-- `META_CREATEBRUSHINDIRECT`（2.3.4.1）：已注册 parser parseMETA_CREATEBRUSHINDIRECT_Record(wmf.go)（wmf.go:423），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_CREATEPENINDIRECT`（2.3.4.5）：已注册 parser parseMETA_CREATEPENINDIRECT_Record(wmf.go)（wmf.go:437），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_CREATEFONTINDIRECT`（2.3.4.2）：已注册 parser parseMETA_CREATEFONTINDIRECT_Record(wmf.go)（wmf.go:423），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
+- `META_CREATEBRUSHINDIRECT`（2.3.4.1）：已注册 parser parseMETA_CREATEBRUSHINDIRECT_Record(wmf.go)（wmf.go:436），但字段/语义与后端能力仅部分覆盖；差异见 gaps。
 - `META_CREATEREGION`（2.3.4.6）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
-- `META_HEADER`（2.3.2.2）：由 parseHeader (wmf.go:535) 按位置读取，未注册到 parser 映射；缺少规范要求的部分校验（见 gaps）。
-- `META_PLACEABLE`（2.3.2.3）：由 parseHeader (wmf.go:535) 通过 Key==0x9AC6CDD7 识别并读取，未注册到 parser 映射；未校验 Checksum 与部分字段约束（见 gaps）。
+- `META_HEADER`（2.3.2.2）：由 parseHeader (wmf.go:548) 按位置读取，未注册到 parser 映射；缺少规范要求的部分校验（见 gaps）。
+- `META_PLACEABLE`（2.3.2.3）：由 parseHeader (wmf.go:548) 通过 Key==0x9AC6CDD7 识别并读取，未注册到 parser 映射；未校验 Checksum 与部分字段约束（见 gaps）。
 - `META_ESCAPE_ENHANCED_METAFILE`（2.3.6.25）：规范 2.3.6.25 定义；源码无常量声明、无 parser；META_ESCAPE 记录仅按通用 payload 跳过，未解析 EscapeFunction 0x000F 的增强元文件数据。；note: 作为 META_ESCAPE (0x0626) 的 EscapeFunction 0x000F 载体；源码未声明该常量与 parser。
 
 ## 5. 位图变体（8 个）
@@ -498,11 +498,11 @@
 
 ### `META_SETMAPMODE`（1 条）
 
-- [P2/dc-and-mapping] MapMode 未写入 DC，映射模式语义未实现（P2）；未校验枚举取值
+- [P2/dc-and-mapping] MapMode 已写入 dc.mapMode 并参与 logicalToDevice，但仅缓存、Raster/SVG 后端未按映射模式消费；未校验枚举取值
 
 ### `META_SETROP2`（1 条）
 
-- [P6/raster-op] DrawMode 未写入 DC，ROP2 语义未实现；Reserved 未强制忽略（P6）
+- [P6/raster-op] DrawMode 已写入 dc.rop2 但仅缓存、未参与像素合成，Reserved 未强制忽略（P6）
 
 ### `META_SETRELABS`（2 条）
 
@@ -516,17 +516,17 @@
 
 ### `META_SETSTRETCHBLTMODE`（1 条）
 
-- [P6/raster-op] StretchMode 未写入 DC，拉伸模式未实现；Reserved 未强制忽略（P6）
+- [P6/raster-op] StretchMode 已写入 dc.stretchMode 但仅缓存、位图缩放未消费，Reserved 未强制忽略（P6）
 
 ### `META_SETTEXTCHAREXTRA`（2 条）
 
-- [P2/dc-and-mapping] CharExtra 仅解析未写入 DC，未影响文本间距（P5）
+- [P2/dc-and-mapping] CharExtra 已写入 dc.charExtra 但仅缓存、文本排版未消费（P5）
 - [P2/dc-and-mapping] 无直接或样本测试证据
 
 ### `META_RESTOREDC`（2 条）
 
-- [P2/dc-stack] nSavedDC 被完全忽略，仅按 dcStackIndex-1 弹栈（相对/绝对索引语义错误）
-- [P2/dc-stack] 空栈时 w.dcStack[dcStackIndex-1] panic；未校验索引范围（P2）
+- [P2/dc-stack] NSavedDC 已按绝对/相对层级规则实现，但仅有单元测试覆盖，尚无真实样本验证
+- [P2/dc-stack] 空栈/越界索引已改为诊断/RecordError，但非法索引后的回退策略未细化（P2）
 
 ### `META_RESIZEPALETTE`（2 条）
 
@@ -554,7 +554,7 @@
 
 ### `META_OFFSETVIEWPORTORG`（2 条）
 
-- [P2/dc-and-mapping] vx/vy 未进入坐标变换公式（P2）
+- [P2/dc-and-mapping] 偏移累加到 vx/vy 并进入 logicalToDevice 输出偏移；window 原点/视口原点叠加顺序仅按简化公式
 - [P2/dc-and-mapping] 无直接或样本测试证据
 
 ### `META_LINETO`（2 条）
@@ -583,7 +583,7 @@
 
 ### `META_SELECTPALETTE`（2 条）
 
-- [P2/object-management] Palette 索引仅以 len(objects) 判断，未校验创建类型；palette 状态无后端消费点（P6）
+- [P2/object-management] 已校验索引越界与 META_CREATEPALETTE 类型并记录 selectedPalette，但 palette 状态无后端消费点（P6）
 - [P2/object-management] 无直接或样本测试证据
 
 ### `META_POLYGON`（2 条）
@@ -603,40 +603,40 @@
 
 ### `META_SETWINDOWORG`（2 条）
 
-- [P2/dc-and-mapping] 仅在 !scan 写入 wx/wy；未处理映射模式组合语义（P2）
+- [P2/dc-and-mapping] 已在 !scan 写入 wx/wy 并参与 logicalToDevice 原点偏移；未处理映射模式切换时的窗口原点保留规则（P2）
 - [P2/dc-and-mapping] 记录整体 binary.Read，缺少截断/边界测试
 
 ### `META_SETWINDOWEXT`（2 条）
 
-- [P2/dc-and-mapping] scan pass 无条件写 dc.ww/wh（未加 !scan 守卫），状态生命周期与规范不一致
-- [P2/dc-and-mapping] 未处理 0/负范围与各向异性映射（P2）
+- [P2/dc-and-mapping] scan pass 仍无条件写 dc.ww/wh，仅 mx/my 刷新受 !scan 保护；两遍扫描期间状态生命周期依赖后续回放覆盖
+- [P2/dc-and-mapping] 0/负范围与 ISOTROPIC/ANISOTROPIC 映射已按 p2Ratio 规则处理，但仍未支持窗口原点/范围在 MM_ISOTROPIC 下的 GDI 自动调整规则
 
 ### `META_SETVIEWPORTORG`（2 条）
 
-- [P2/dc-and-mapping] 仅在 !scan 写入 vx/vy，但 vx/vy 未进入 toAbsoluteX/Y 变换公式（P2）
+- [P2/dc-and-mapping] 已在 !scan 写入 vx/vy 并作为 logicalToDevice 输出偏移（P2）；剪裁/区域坐标仍按单 Rect 处理
 - [P2/dc-and-mapping] 无直接或样本测试证据
 
 ### `META_SETVIEWPORTEXT`（3 条）
 
-- [P2/dc-and-mapping] scan pass 无条件写 vw/vh 与 mx/my（未加 !scan 守卫）
-- [P2/dc-and-mapping] 视口原点/范围语义不完整（P2）
+- [P2/dc-and-mapping] vw/vh 仍无条件写入，mx/my 改为 !scan 时经 p2RatioX/Y 刷新（0 范围保留旧缓存）
+- [P2/dc-and-mapping] 视口原点/范围已进入 logicalToDevice，但后端画布适配仍只按窗口范围 fitScaleFor(ww,wh)
 - [P2/dc-and-mapping] 无直接或样本测试证据
 
 ### `META_OFFSETWINDOWORG`（2 条）
 
-- [P2/dc-and-mapping] 记录整体 binary.Read，缺少边界测试；与映射模式组合未验证
+- [P2/dc-and-mapping] 记录整体 binary.Read；偏移累加到 wox/woy 并进入 logicalToDevice，但截断/边界与多映射模式组合仅有单元级验证
 - [P2/dc-and-mapping] 无直接或样本测试证据
 
 ### `META_SCALEWINDOWEXT`（3 条）
 
-- [P2/dc-and-mapping] 结构体使用未导出字段 yDenom/yNum/xDenom/xNum 且 binary.Read 整体读取，必然 panic（reflect 未导出字段）
-- [P2/dc-and-mapping] 需改为逐字段读取或导出字段，并补字段级测试
+- [P2/dc-and-mapping] 已改为逐字段 binary.Read 未导出字段 yDenom/yNum/xDenom/xNum，不再 panic
+- [P2/dc-and-mapping] 缩放已实现（num/denom 为 0 跳过）并刷新 mx/my；但 GDI 比例上报（Escape）与扩展精度未覆盖
 - [P2/dc-and-mapping] 无直接或样本测试证据
 
 ### `META_SCALEVIEWPORTEXT`（3 条）
 
-- [P2/dc-and-mapping] 结构体未导出字段 binary.Read 必然 panic（同 META_SCALEWINDOWEXT）
-- [P2/dc-and-mapping] 缩放后 mx/my 重算未覆盖 ww/wh 为 0 的情形（P2）
+- [P2/dc-and-mapping] 已改为逐字段读取，vw/vh 按浮点乘法后截断为 int
+- [P2/dc-and-mapping] 缩放后 mx/my 经 p2RatioX/Y 重算，覆盖 ww/wh 为 0 时回退缓存
 - [P2/dc-and-mapping] 无直接或样本测试证据
 
 ### `META_EXCLUDECLIPRECT`（2 条）
@@ -706,8 +706,8 @@
 
 ### `META_SAVEDC`（2 条）
 
-- [P2/dc-stack] dcStack 无深度上限（连续 SAVEDC 可耗尽内存）
-- [P2/dc-stack] 快照为值拷贝，需确认新增 DC 字段全部纳入（P2）
+- [P2/dc-stack] dcStack 有 MaxDCStack 上限且超限记诊断，但限制外的深层嵌套真实样本未覆盖
+- [P2/dc-stack] 快照为 wmfDc 值拷贝，已包含 P2 新增字段，但 palette 为指针，RESTOREDC 后恢复的是指针副本（P2）
 
 ### `META_PIE`（1 条）
 
@@ -740,13 +740,13 @@
 
 ### `META_SELECTOBJECT`（2 条）
 
-- [P2/object-management] ObjectIndex 无边界检查（越界 panic）；Palette 对象分支未处理，仅打印 select obj not found
-- [P2/object-management] 未校验对象存在性/类型与规范定义的索引规则
+- [P2/object-management] ObjectIndex 越界/空槽/非法类型已改为诊断/RecordError；Palette 选择需走 META_SELECTPALETTE、SELECTOBJECT 对 palette 槽报 not selectable
+- [P2/object-management] 已校验存在性与可选类型，但仍缺少对象删除后跨 DC 栈恢复的引用一致性校验
 
 ### `META_SETTEXTALIGN`（2 条）
 
-- [P2/dc-and-mapping] 仅解析 TA_UPDATECP；其余水平/垂直对齐与 RTL 未实现（P5）
-- [P2/dc-and-mapping] 未校验 TextAlignmentMode 合法位组合；Reserved 未强制忽略
+- [P2/dc-and-mapping] 水平/垂直对齐已写入 textAlign/verticalAlign/textAlignMode，但 TA_UPDATECP 仅保存未更新当前位置，RTL 与后端消费未实现（P5）
+- [P2/dc-and-mapping] 未知/非法位组合与 Reserved 仍宽容接受未校验
 
 ### `META_ARC`（2 条）
 
@@ -795,12 +795,12 @@
 
 ### `META_DELETEOBJECT`（2 条）
 
-- [P2/object-management] ObjectIndex 未做边界与存在性校验（越界 panic）
-- [P2/object-management] 删除后未处理槽位复用/类型约束及当前选中对象的引用
+- [P2/object-management] 越界/空槽/当前选中对象删除已改为诊断/RecordError，但删除当前选中对象直接拒绝而非按 GDI 规则解绑
+- [P2/object-management] 已实现最低空槽复用与选中引用保护，但未见真实样本覆盖槽位复用
 
 ### `META_CREATEPALETTE`（3 条）
 
-- [P2/object-management] 未校验 Palette.Start 必须为 0x0300；NumberOfEntries 无上限（可导致大内存分配）
+- [P2/object-management] NumberOfEntries 已受 MaxPaletteEntries 与记录剩余长度双重限制，但未校验 Palette.Start 必须为 0x0300
 - [P2/object-management] Palette 对象写入 dc.palette 但 Raster/SVG 后端均未消费（P6）
 - [P2/object-management] 无直接或样本测试证据
 

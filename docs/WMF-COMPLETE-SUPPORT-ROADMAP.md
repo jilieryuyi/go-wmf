@@ -318,7 +318,7 @@ CI：`gofmt`（`gofmt -l .` 必须为空）、`go vet ./...`、`go test ./... -c
 |---|---|---|
 | P0 规范基线与覆盖审计 | 已完成 | `docs/WMF-COVERAGE.json` + `WMF-COVERAGE.md` + `WMF-SPEC-TRACEABILITY.md` + `testdata/manifest.json` + `coverage_test.go`（12 个 `TestCoverage*`）；70 常量 / 49 注册 parser / 73 记录页 / 242 目录节点 / 149 knownGaps / 13 globalGaps |
 | P1 Header/安全解析 | 已完成 | 统一安全 Record Reader、Header/DIB/资源上限校验、严格/兼容模式与诊断；`p1_safety.go` + `p1_safety_test.go` |
-| P2 DC/对象/架构 | 部分实现 | 已有 DC、对象数组、Save/Restore 相关代码，完整性待验证 |
+| P2 DC/对象/架构 | 已完成 | DC 属性状态、映射模式坐标变换、对象表与 Save/RestoreDC 语义、边界诊断与单元测试；`p2_core.go` + `p2_core_test.go` |
 | P3 几何/画笔/画刷 | 部分实现 | 常见几何与部分填充已存在 |
 | P4 Region/Clip | 未完成 | 区域/剪裁语义仍有简化 |
 | P5 文本/字体 | 部分实现 | 有文本记录和字符集转换，字体度量有限 |
@@ -349,6 +349,15 @@ P1 记录：
   - `go test ./... -count=1 -run TestCoverage`：12 个 `TestCoverage*` 全部 PASS。
 - 未运行项：fuzz 回归、跨平台 CI、Golden 图像对比尚未建立（属 P9）。
 
+P2 记录：
+
+- commit：见提交 `完成 P2 DC 对象表与核心语义层`（与本文件同一提交）。
+- 测试命令与结果：
+  - `gofmt -l .`（LF 检出版本）：空输出。
+  - `go vet ./...`：通过（exit 0）。
+  - `go test ./... -count=1`：通过（`ok github.com/jilieryuyi/go-wmf`）。
+  - `go test ./... -count=1 -run TestCoverage`：12 个 `TestCoverage*` 全部 PASS。
+- 未运行项：fuzz 回归、跨平台 CI、Golden 图像对比尚未建立（属 P9）。
 ## 9. 每轮开发报告模板
 
 - 本轮规范章节/记录：
@@ -385,6 +394,17 @@ P1 记录：
 - 未解决差异：固定结构记录（ARC/CHORD/PIE/ROUNDRECT/SETPIXEL/PATBLT/SELECTPALETTE/INTERSECTCLIPRECT/EXCLUDECLIPRECT/SETTEXTJUSTIFICATION/SETBKCOLOR/SETTEXTALIGN/SETTEXTCOLOR/SETTEXTCHAREXTRA/SETWINDOW*/SETVIEWPORT*/OFFSET*/SCALE*/MOVETO/LINETO/SETMAPMODE/SELECTOBJECT/DELETEOBJECT/SAVEDC/RESTOREDC/CREATEBRUSHINDIRECT 等）仍用 `binary.Read` 读取整结构体，短 payload 造成的越界由 `recordRemaining` 事后报错/诊断，后续改为边界受限 reader；其余 149 knownGaps / 13 globalGaps 仍在覆盖矩阵中跟踪。
 - 下一批最高优先级任务：P2 DC、对象表与核心架构（DC 属性状态完整建模、映射模式变换、对象表与 SelectObject/Palette 语义、SaveDC/RestoreDC 的 NSavedDC 语义、边界受限 Record Reader）。
 
+### P2 报告（2026-12-30）
+
+- 本轮规范章节/记录：MS-WMF 18.0 2.2.4（MapMode Enumeration、BinaryRasterOperation Enumeration、StretchBltMode、文本对齐标志）、2.3.4 Object Record Types（2.3.4.1 META_CREATEBRUSHINDIRECT、2.3.4.2 META_CREATEFONTINDIRECT、2.3.4.3 META_CREATEPALETTE、2.3.4.5 META_CREATEPENINDIRECT、2.3.4.7 META_DELETEOBJECT、2.3.4.10 META_SELECTOBJECT、2.3.4.11 META_SELECTPALETTE）、2.3.5 State Record Types（2.3.5.6 META_OFFSETVIEWPORTORG、2.3.5.7 META_OFFSETWINDOWORG、2.3.5.10 META_RESTOREDC、2.3.5.11 META_SAVEDC、2.3.5.12 META_SCALEVIEWPORTEXT、2.3.5.13 META_SCALEWINDOWEXT、2.3.5.14 META_SETBKCOLOR、2.3.5.15 META_SETBKMODE、2.3.5.17 META_SETMAPMODE、2.3.5.20 META_SETPOLYFILLMODE、2.3.5.22 META_SETROP2、2.3.5.23 META_SETSTRETCHBLTMODE、2.3.5.24 META_SETTEXTALIGN、2.3.5.25 META_SETTEXTCHAREXTRA、2.3.5.26 META_SETTEXTCOLOR、2.3.5.28 META_SETVIEWPORTEXT、2.3.5.29 META_SETVIEWPORTORG、2.3.5.30 META_SETWINDOWEXT、2.3.5.31 META_SETWINDOWORG）。
+- parser/validator 变化：新增 `p2_core.go`（`p2InitDC`、`p2SetMapMode`/`p2SetROP2`/`p2SetStretchMode`/`p2SetCharExtra`、`p2ValidMapMode`/`p2ValidROP2`/`p2ValidStretchMode`、`p2Finite`/`p2NonZero`/`p2Sign`、`p2RatioX`/`p2RatioY`/`p2SyncMapping`、`p2RestoreDC`、`p2MarkSelected*`/`p2NoteObjectCreated`/`p2ObjectSelected`、`p2MetricFactor`、`logicalToDevice`）；`NewWMF` 写入 P2 DC 默认值（MM_TEXT、R2_COPYPEN、COLORONCOLOR、charExtra=0、selected*= -1）；SETMAPMODE/SETROP2/SETSTRETCHBLTMODE/SETTEXTCHAREXTRA 宽容保存枚举值（`p2Valid*` 仅供后续校验）；SETTEXTALIGN 解析水平（left/center/right）与垂直（top/bottom/baseline）对齐并保留原始 `textAlignMode` 位；SETBKCOLOR/SETTEXTCOLOR/SETWINDOW*/SETVIEWPORT*/OFFSET*/SETTEXTCHAREXTRA 写入 DC；SCALEWINDOWEXT/SCALEVIEWPORTEXT 保持逐字段读取，num/denom 为 0 时跳过缩放；CREATEPENINDIRECT 将 Width.X clamp 到最小 1 并在 DC 中按 Style/EndCap/Join/Type 四段掩码重拼 `PenStyle`；SAVEDC 受 MaxDCStack 限制；RESTOREDC 按 NSavedDC 正数绝对层级 / 负数相对层级解析，0、越界、过负与空栈均产生诊断或 `*RecordError`；CREATEFONTINDIRECT/CREATEBRUSHINDIRECT/CREATEPENINDIRECT/CREATEPALETTE 经 `addObj` 记录 `p2NoteObjectCreated`；SELECTOBJECT 校验越界/空槽/不可选类型并更新 `selected*` 与 DC 当前对象；DELETEOBJECT 校验越界/空槽/当前选中对象并释放槽位；`records_draw.go` 的 SELECTPALETTE 校验越界与 `META_CREATEPALETTE_Record` 类型，成功时写 `dc.palette` 并 `p2MarkSelectedPalette`。
+- playback/DC/对象语义变化：`wmfDc` 新增 `mapMode`/`rop2`/`stretchMode`/`charExtra`/`selectedBrush`/`selectedPen`/`selectedFont`/`selectedPalette`，`WMF` 新增 `p2_core` 辅助状态（无新增公开字段）；`toAbsoluteX`/`toAbsoluteY` 改由 `logicalToDevice` 计算：MM_TEXT/未知值按 `vx+(x-wx-wox)/wsx`、`vy+(y-wy-woy)/wsy`，五个固定比例公制模式按 `Header.Inch`（缺失按 96 DPI）换算且逻辑 y 向上，MM_ISOTROPIC 取两轴绝对值较小比例并保留符号，MM_ANISOTROPIC 两轴独立且负范围镜像；窗口/视口范围为 0 时回退缓存 `mx/my`，缓存不可用回退 1；输出强制有限并乘 `w.scale`；对象表满时 `addObj` 记 `pendingErr`（`object table full (N objects)`）且不覆盖已有槽与 `selected*`；删除槽位后新对象复用最低空槽；SAVEDC/RESTOREDC 以 `wmfDc` 值拷贝恢复全部 P2 字段、窗口/视口状态与选中对象，恢复第 level 层时丢弃其上快照。
+- Raster/SVG 后端变化：无新增消费点（映射模式、ROP2、拉伸模式、字距与调色板仅写入 DC/对象表）；三份样本在 `RenderToImage`/SVG 既有测试与 P2 样本回归中保持通过。
+- 新增测试与样本：新增 `p2_core_test.go`（`runP2CoreSuite`，7 个一级子套件：P2Defaults、P2DCRecords、P2MappingRecords、P2SaveRestoreDC、P2ObjectTable、P2LogicalToDevice、P2SamplesRegression；实测 22 个 `--- PASS` 节点），由 `wmf_test.go` 的 `TestNewWMFTestdata` 在 `runP1SafetySuite` 之后调用；`TestNewWMFTestdata` 整棵子树实测 182 个 `--- PASS`（原有 3 个样本节点 + P1 156 个 + P2 22 个），0 FAIL；未新增样本文件。
+- 覆盖矩阵状态变化：`docs/WMF-COVERAGE.json`、`docs/WMF-COVERAGE.md`、`docs/WMF-SPEC-TRACEABILITY.md` 与 `coverage_test.go` 同步新实现行号（49 条 registerLine/parseLine 重算）并更新 19 条记录的 gaps 文案与 50 条 statusBasis；70 常量 / 49 注册 parser / 73 记录 / 242 目录节点 / 149 knownGaps（P2 57 条）/ 13 globalGaps 统计不变；测试清单仍为 11 个既有 Test。
+- 测试命令和真实结果：`gofmt -l .`（LF 检出版本）空输出；`go vet ./...` 通过（exit 0）；`go build ./...` 通过；`go test ./... -count=1` 通过（`ok github.com/jilieryuyi/go-wmf`）；`go test ./... -count=1 -run TestCoverage` 12 项 PASS。
+- 未解决差异：P2 仅将映射模式、ROP2、拉伸模式、charExtra、调色板写入 DC/对象表，Raster/SVG 尚未按映射模式/ROP2/拉伸模式/字距消费，Palette 无后端消费（P5/P6）；对象表仅识别 FONT/PEN/BRUSH/PALETTE 四类已注册对象；MM_TEXT 不再隐式取绝对值，负坐标保留符号；公制模式按 `Header.Inch` 固定比例换算，未处理 MM_ISOTROPIC 下 GDI 自动调整窗口范围的规则；CREATEPENINDIRECT 仍将 Width.X clamp 到 ≥1、PenStyle 仍只保留四段掩码位；删除当前选中对象直接拒绝而非 GDI 解绑语义；SETMAPMODE/ROP2/STRETCHBLTMODE/POLYFILLMODE 等枚举仍未做严格取值校验；记录尾部仍由 `recordRemaining` 事后检查，未改为边界受限 reader；真实样本未覆盖 RESTOREDC 与槽位复用（仅单元测试）；149 knownGaps / 13 globalGaps 仍跟踪。
+- 下一批最高优先级任务：P3 几何/画笔/画刷绘制语义与后端（POLYGON/POLYLINE/POLYPOLYGON/ELLIPSE/ARC/CHORD/PIE/ROUNDRECT/RECTANGLE/LINETO/MOVETO/SETPIXEL 与画笔/画刷样式在 Raster/SVG 的统一落地）。
 ## 10. 规范参考
 
 - [MS-WMF: Windows Metafile Format](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/)

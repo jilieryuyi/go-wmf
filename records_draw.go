@@ -158,10 +158,23 @@ func (w *WMF) parseMETA_SELECTPALETTE_Record() (Record, error) {
 	if err := binary.Read(w.r, binary.LittleEndian, &record); err != nil {
 		return nil, err
 	}
-	if !w.scan && int(record.Palette) < len(w.objects) {
-		if obj, ok := w.objects[record.Palette].(META_CREATEPALETTE_Record); ok {
-			w.dc.palette = &obj.Palette
+	if !w.scan {
+		idx := int(record.Palette)
+		if idx >= len(w.objects) {
+			if err := w.recordInvalid(fmt.Sprintf("META_SELECTPALETTE index %d out of range (%d objects)", record.Palette, len(w.objects))); err != nil {
+				return nil, err
+			}
+			return record, nil
 		}
+		obj, ok := w.objects[idx].(META_CREATEPALETTE_Record)
+		if !ok {
+			if err := w.recordInvalid(fmt.Sprintf("META_SELECTPALETTE index %d is not a palette object", record.Palette)); err != nil {
+				return nil, err
+			}
+			return record, nil
+		}
+		w.dc.palette = &obj.Palette
+		w.p2MarkSelectedPalette(idx)
 	}
 	return record, nil
 }
