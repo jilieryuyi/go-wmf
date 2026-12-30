@@ -5316,12 +5316,12 @@
       "lowercaseModal": [],
       "variants": [],
       "status": "部分实现",
-      "statusBasis": "常量已声明；parseRecords (wmf.go:2462) 以 record.RecordFunction == META_EOF 直接 break，未注册 parser；未校验 RecordSize==3 与尾随字节。",
+      "statusBasis": "常量已声明；parseRecords (wmf.go:2461) 以 record.RecordFunction == META_EOF 直接 break，未注册 parser；未校验 RecordSize==3 与尾随字节。",
       "parserRegistered": false,
       "registerLine": null,
       "parseFunc": null,
       "parseFile": "wmf.go",
-      "parseLine": 2462,
+      "parseLine": 2461,
       "analysis": null,
       "testRefs": [
         {
@@ -6122,7 +6122,7 @@
       "registerLine": 440,
       "parseFunc": "parseMETA_RESTOREDC_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1539,
+      "parseLine": 1538,
       "analysis": {
         "devs": [],
         "writes": [],
@@ -6645,7 +6645,7 @@
       "registerLine": 448,
       "parseFunc": "parseMETA_OFFSETVIEWPORTORG_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1777,
+      "parseLine": 1776,
       "analysis": {
         "devs": [],
         "writes": [
@@ -6719,7 +6719,7 @@
       "registerLine": 454,
       "parseFunc": "parseMETA_LINETO_Record",
       "parseFile": "wmf.go",
-      "parseLine": 2070,
+      "parseLine": 2069,
       "analysis": {
         "devs": [
           "drawLine"
@@ -7143,7 +7143,7 @@
       "registerLine": 441,
       "parseFunc": "parseMETA_POLYGON_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1568,
+      "parseLine": 1567,
       "analysis": {
         "devs": [
           "drawPolygon"
@@ -7225,7 +7225,7 @@
       "registerLine": 443,
       "parseFunc": "parseMETA_POLYLINE_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1645,
+      "parseLine": 1644,
       "analysis": {
         "devs": [
           "polyline"
@@ -7635,7 +7635,7 @@
       "registerLine": 445,
       "parseFunc": "parseMETA_SETVIEWPORTORG_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1718,
+      "parseLine": 1717,
       "analysis": {
         "devs": [],
         "writes": [
@@ -7709,7 +7709,7 @@
       "registerLine": 446,
       "parseFunc": "parseMETA_SETVIEWPORTEXT_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1737,
+      "parseLine": 1736,
       "analysis": {
         "devs": [],
         "writes": [
@@ -7786,7 +7786,7 @@
       "registerLine": 447,
       "parseFunc": "parseMETA_OFFSETWINDOWORG_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1758,
+      "parseLine": 1757,
       "analysis": {
         "devs": [],
         "writes": [
@@ -7874,7 +7874,7 @@
       "registerLine": 449,
       "parseFunc": "parseMETA_SCALEWINDOWEXT_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1799,
+      "parseLine": 1798,
       "analysis": {
         "devs": [],
         "writes": [
@@ -7963,7 +7963,7 @@
       "registerLine": 450,
       "parseFunc": "parseMETA_SCALEVIEWPORTEXT_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1839,
+      "parseLine": 1838,
       "analysis": {
         "devs": [],
         "writes": [
@@ -8226,7 +8226,7 @@
       "registerLine": 442,
       "parseFunc": "parseMETA_ELLIPSE_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1625,
+      "parseLine": 1624,
       "analysis": {
         "devs": [
           "drawEllipse"
@@ -8314,7 +8314,7 @@
       "registerLine": 451,
       "parseFunc": "parseMETA_FLOODFILL_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1877,
+      "parseLine": 1876,
       "analysis": {
         "devs": [],
         "writes": [],
@@ -8635,7 +8635,7 @@
       "registerLine": 453,
       "parseFunc": "parseMETA_POLYPOLYGON_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1988,
+      "parseLine": 1987,
       "analysis": {
         "devs": [
           "drawPolypolygon"
@@ -8808,7 +8808,7 @@
       "registerLine": 444,
       "parseFunc": "parseMETA_RECTANGLE_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1698,
+      "parseLine": 1697,
       "analysis": {
         "devs": [
           "drawRectangle"
@@ -11483,7 +11483,7 @@
       "registerLine": 455,
       "parseFunc": "parseMETA_STRETCHDIB_Record",
       "parseFile": "wmf.go",
-      "parseLine": 2233,
+      "parseLine": 2232,
       "analysis": {
         "devs": [
           "bmpDraw"
@@ -11657,7 +11657,7 @@
       "registerLine": 452,
       "parseFunc": "parseMETA_CREATEPALETTE_Record",
       "parseFile": "wmf.go",
-      "parseLine": 1925,
+      "parseLine": 1924,
       "analysis": {
         "devs": [],
         "writes": [],

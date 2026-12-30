@@ -174,7 +174,7 @@ META_CREATEFONTINDIRECT, META_CREATEBRUSHINDIRECT, META_CREATEREGION
 
 验收：DC 状态序列、对象生命周期和坐标变换组合测试通过。
 
-### P3 — 几何、画笔、画刷与路径
+### P3 — 几何、画笔、画刷与路径（已完成，2026-12-30）
 
 - 完整执行规范定义的几何记录。
 - 正确实现 ALTERNATE/WINDING、多轮廓洞和边界规则。
@@ -183,7 +183,9 @@ META_CREATEFONTINDIRECT, META_CREATEBRUSHINDIRECT, META_CREATEREGION
 - 统一路径模型，正确处理闭合、填充和描边。
 - SVG 无法原生表达的语义采用受控栅格化或明确错误，不得静默改变结果。
 
-验收：凸/凹/自交/洞/重叠多边形；画笔/画刷组合；变换与状态栈测试。
+交付：`p3_path.go`（几何采样、圆角矩形/椭圆/弧、虚线切分）、`p3_pen.go`（画刷分类、hatch 命中、笔宽、线型、端帽/连接、even-odd 判定）、`p3_core_test.go`（14 个 P3 子套件）；`raster_device.go`、`device_render.go`、`svg_device.go`、`render_device.go` 后端改造；`wmf.go` 保留原始画笔宽度。  
+验收：凸/凹/自交/洞/重叠多边形；画笔/画刷组合；变换与状态栈测试。  
+结果：P3 子树 14 个一级子套件、186 个 `--- PASS` 子测试节点全部通过（含父节点共 187 个 `--- PASS` 输出行）；`TestNewWMFTestdata` 整棵子树 368 个 `--- PASS` 节点、0 FAIL；`go test ./... -count=1` 与 `go vet ./...` 通过；覆盖矩阵仅同步 parser 行号，P3 相关记录级 `gaps`/`backend` 文案待后续同步。
 
 ### P4 — Region 与 Clip
 
@@ -319,7 +321,7 @@ CI：`gofmt`（`gofmt -l .` 必须为空）、`go vet ./...`、`go test ./... -c
 | P0 规范基线与覆盖审计 | 已完成 | `docs/WMF-COVERAGE.json` + `WMF-COVERAGE.md` + `WMF-SPEC-TRACEABILITY.md` + `testdata/manifest.json` + `coverage_test.go`（12 个 `TestCoverage*`）；70 常量 / 49 注册 parser / 73 记录页 / 242 目录节点 / 149 knownGaps / 13 globalGaps |
 | P1 Header/安全解析 | 已完成 | 统一安全 Record Reader、Header/DIB/资源上限校验、严格/兼容模式与诊断；`p1_safety.go` + `p1_safety_test.go` |
 | P2 DC/对象/架构 | 已完成 | DC 属性状态、映射模式坐标变换、对象表与 Save/RestoreDC 语义、边界诊断与单元测试；`p2_core.go` + `p2_core_test.go` |
-| P3 几何/画笔/画刷 | 部分实现 | 常见几何与部分填充已存在 |
+| P3 几何/画笔/画刷 | 已完成 | 几何记录全部落地（椭圆/圆角矩形/弧/弦/扇形/多边形/折线/矩形/像素/PATBLT）；ALTERNATE/WINDING 扫描线填充与自交/洞/重叠子多边形；画笔宽度/发丝线/端帽/连接/虚线；实心/阴影/回退默认实心画刷与 `HatchFillDevice`；`p3_path.go` + `p3_pen.go` + `p3_core_test.go`（14 个 P3 子套件、186 个 PASS 节点） |
 | P4 Region/Clip | 未完成 | 区域/剪裁语义仍有简化 |
 | P5 文本/字体 | 部分实现 | 有文本记录和字符集转换，字体度量有限 |
 | P6 DIB/ROP/Palette | 部分实现 | 有 DIB 与常见位图操作，ROP/调色板待系统审计 |
@@ -358,6 +360,19 @@ P2 记录：
   - `go test ./... -count=1`：通过（`ok github.com/jilieryuyi/go-wmf`）。
   - `go test ./... -count=1 -run TestCoverage`：12 个 `TestCoverage*` 全部 PASS。
 - 未运行项：fuzz 回归、跨平台 CI、Golden 图像对比尚未建立（属 P9）。
+
+P3 记录：
+
+- commit：见提交 `完成 P3 几何、画笔、画刷与路径语义`（与本文件同一提交）。
+- 测试命令与结果：
+  - `gofmt -l .`（LF 检出版本）：空输出；CRLF 工作区仅列出 19 个既有 CRLF 跟踪文件，`p3_path.go`、`p3_pen.go`、`p3_core_test.go` 均为纯 LF 且不在列表。
+  - `go vet ./...`：通过（exit 0）。
+  - `go test ./... -count=1`：通过（`ok github.com/jilieryuyi/go-wmf`）。
+  - `go test ./... -count=1 -run TestNewWMFTestdata/P3 -v`：186 个子测试节点 PASS（含父节点共 187 个 `--- PASS` 输出行）、0 FAIL。
+  - `go test ./... -count=1 -run TestNewWMFTestdata -v`：368 个 `--- PASS` 节点、0 FAIL。
+  - `go test ./... -count=1 -run TestCoverage`：12 个 `TestCoverage*` 全部 PASS。
+- 未运行项：fuzz 回归、跨平台 CI、Golden 图像对比尚未建立（属 P9）。
+
 ## 9. 每轮开发报告模板
 
 - 本轮规范章节/记录：
@@ -405,6 +420,19 @@ P2 记录：
 - 测试命令和真实结果：`gofmt -l .`（LF 检出版本）空输出；`go vet ./...` 通过（exit 0）；`go build ./...` 通过；`go test ./... -count=1` 通过（`ok github.com/jilieryuyi/go-wmf`）；`go test ./... -count=1 -run TestCoverage` 12 项 PASS。
 - 未解决差异：P2 仅将映射模式、ROP2、拉伸模式、charExtra、调色板写入 DC/对象表，Raster/SVG 尚未按映射模式/ROP2/拉伸模式/字距消费，Palette 无后端消费（P5/P6）；对象表仅识别 FONT/PEN/BRUSH/PALETTE 四类已注册对象；MM_TEXT 不再隐式取绝对值，负坐标保留符号；公制模式按 `Header.Inch` 固定比例换算，未处理 MM_ISOTROPIC 下 GDI 自动调整窗口范围的规则；CREATEPENINDIRECT 仍将 Width.X clamp 到 ≥1、PenStyle 仍只保留四段掩码位；删除当前选中对象直接拒绝而非 GDI 解绑语义；SETMAPMODE/ROP2/STRETCHBLTMODE/POLYFILLMODE 等枚举仍未做严格取值校验；记录尾部仍由 `recordRemaining` 事后检查，未改为边界受限 reader；真实样本未覆盖 RESTOREDC 与槽位复用（仅单元测试）；149 knownGaps / 13 globalGaps 仍跟踪。
 - 下一批最高优先级任务：P3 几何/画笔/画刷绘制语义与后端（POLYGON/POLYLINE/POLYPOLYGON/ELLIPSE/ARC/CHORD/PIE/ROUNDRECT/RECTANGLE/LINETO/MOVETO/SETPIXEL 与画笔/画刷样式在 Raster/SVG 的统一落地）。
+
+### P3 报告（2026-12-30）
+
+- 本轮规范章节/记录：MS-WMF 18.0 枚举 2.1.1.2 BinaryRasterOperation、2.1.1.4 BrushStyle、2.1.1.12 HatchStyle、2.1.1.20 MixMode、2.1.1.23 PenStyle、2.1.1.25 PolyFillMode；对象/结构 2.2.1.4 Pen Object、2.2.2.8 ColorRef、2.2.2.10 LogBrush、2.2.2.16 PointS、2.2.2.18 Rect；2.3.3 Drawing Record Types（2.3.3.1 META_ARC、2.3.3.2 META_CHORD、2.3.3.3 META_ELLIPSE、2.3.3.10 META_LINETO、2.3.3.12 META_PATBLT、2.3.3.13 META_PIE、2.3.3.14 META_POLYLINE、2.3.3.15 META_POLYGON、2.3.3.16 META_POLYPOLYGON、2.3.3.17 META_RECTANGLE、2.3.3.18 META_ROUNDRECT、2.3.3.19 META_SETPIXEL）；2.3.4 Object Record Types（2.3.4.1 META_CREATEBRUSHINDIRECT、2.3.4.5 META_CREATEPENINDIRECT）；2.3.5 State Record Types（2.3.5.4 META_MOVETO、2.3.5.14 META_SETBKCOLOR、2.3.5.15 META_SETBKMODE、2.3.5.20 META_SETPOLYFILLMODE）。
+- parser/validator 变化：`wmf.go` 的 `parseMETA_CREATEPENINDIRECT_Record` 去掉 `Width.X` 强制 clamp 到最小 1 的逻辑，保留规范原始值（`<=0` 由后端解释为 1 设备单位发丝线）；其余 parser/validator 未改，`META_CREATEBRUSHINDIRECT` 继续原样保存 `BrushStyle`/`BrushHatch`/`ColorRef`；未新增记录注册或枚举取值校验；因删除一行，`wmf.go` 后续解析位置行号整体 -1。
+- playback/DC/对象语义变化：新增 `p3_pen.go` 作为画笔/画刷语义解析层：`p3ClassifyBrush`（BS_NULL→不绘、BS_SOLID→实心、BS_HATCHED→阴影、BS_PATTERN/BS_DIBPATTERN*/BS_INDEXED/未知→默认实心黑刷）、`p3BrushForeground`（画刷 `ColorRef` 的 RGB）、`p3BrushBackground`（`dc.fillColor`）、`p3BrushOpaque`（`dc.fillMode==OPAQUE`）、`p3HatchStyle`（大于 HS_DIAGCROSS 归一为 HS_HORIZONTAL）、`p3PenVisible`（`Style & PS_STYLE_MASK != PS_NULL`）、`p3PenWidth`（不可见为 0；`Width.X<=0` 发丝线固定 1 设备单位且不乘 `w.scale`；否则 `Width.X` 经 `w.scale` 缩放后至少 1）、`p3PenDashPattern`（`u=max(width,1)`：PS_DASH `{3u,2u}`、PS_DOT/PS_ALTERNATE `{u,2u}`、PS_DASHDOT `{3u,2u,u,2u}`、PS_DASHDOTDOT `{3u,2u,u,2u,u,2u}`，PS_SOLID/PS_USERSTYLE/PS_INSIDEFRAME 等为实线）、`p3LineCapCode`/`p3LineJoinCode`（平帽/尖角 0、圆帽/圆角 1、方帽/斜角 2，未知按圆）、`p3PolygonEvenOdd`（`dc.polyfillmode != WINDING`）、`p3Paint`/`p3RasterPaint`（非阴影恒用实心色；阴影命中处前景色、未命中处 OPAQUE 取背景色、TRANSPARENT 不绘；默认回退为不透明纯黑）。`dc.fillColor`、`dc.fillMode`、`dc.polyfillmode` 与 `dc.pen.Width.X` 首次被后端消费；`dc.currentX/Y` 由 MOVETO 写入、LINETO 读取；`RenderBackend` 新增 `err`/`Err()`/`fail()` 保留首个语义错误；`render_device.go` 新增可选接口 `HatchFillDevice { SetHatchFill(hatch uint16, fg, bg color.RGBA, opaque bool) }`，设备不支持阴影时报错而不静默降级。
+- Raster/SVG 后端变化：新增 `p3_path.go` 提供统一几何模型：`p3Point`/`p3CleanPoints` 去连续重复与闭合环重复首点、`p3EnsureOrientation` 规范环方向、`p3RectRing`、`p3EllipsePoints`/`p3CirclePoints`（0 相位含四轴极值点）、`p3RoundRectPoints`（四段圆弧采样、末段跳过闭合重复点，顶点互异）、`p3ArcSpan`/`p3ArcPoints`（`delta` 归一到 `(0,2π]`，步长 `π/24`、最少 2 步）、`p3Segments`、`p3DashRuns`（闭合环先闭合成工作折线，pattern 为空或含非正项时整条为一段连续实线，否则偶数索引为实、奇数索引为空切分）、`p3SubPolylineSegment`。Raster：`fillRings`/`fillPolygons` 用扫描线（像素中心 `y+0.5`、半开区间边规则、交点按 x 排序、ALTERNATE 两两成对、WINDING 累加绕数非零）再经 `fillSpan` 逐像素查 `p3Paint.pixel` 写入；`strokePath` 经 `p3DashRuns` 得实线段，`p3StrokeRunPrimitives` 为每段生成线宽四边形、方帽延伸、圆帽圆盘、圆角圆盘、斜角三角形、尖角四边形（`p3JoinOuter`/`p3BevelJoin`/`p3MiterJoin`，尖角长度超过 `p3MiterLimit=10` 或 180° 折返时回退圆盘；圆帽/圆角/回退用 `p3CircleSteps` 正多边形），所有图元作为单个 WINDING 多边形集合一次填充，PS_NULL 或宽度非正不描边；`drawEllipse`、`drawRoundRect`、`drawChord`、`drawPie`、`drawPolygon`、`drawPolypolygon` 按 `p3PolygonEvenOdd` 填充并描边；`drawPolypolygon` 将全部有效子多边形送入同一填充路径（ALTERNATE 下重叠子多边形相消）再逐环描边；`drawArc` 仅描边；`drawRectangle` 保留 `isFrameRect` 兼容特例并以 nonzero 填充；`drawLine` 先描边再更新 `currentX/Y`，`polyline`/`polygon`/`polypolygon` 不更新当前点；`drawPixel` 以 `max(w.scale,1)` 为正方形边长 `draw.Over` 填色；`patBlt` 的 BLACKNESS/WHITENESS 忽略当前画刷，其余按当前画刷（含阴影、BS_NULL 不绘）PATCOPY。`device_render.go` 的 `RenderBackend` 统一调用 `p3_pen.go`/`p3_path.go`：`applyPen` 设置颜色、线宽、端帽、连接与虚线（`SetDash(nil,0)` 清除），`applyBrush` 对 BS_HATCHED 断言 `HatchFillDevice` 成功后 `SetHatchFill`，失败 `fail` 并返回 false；椭圆以四段三次贝塞尔（k=0.5522847498）闭合，圆角矩形以贝塞尔圆角构成闭合路径，弧/弦/扇形用 `p3ArcPoints` 折线并分别开放描边、闭合填充描边、补圆心闭合；`drawPixel` 以 `max(w.scale,1)` 为边长填充矩形；`RenderToSVG` 在 `NewWMF` 后返回 `b.Err()`，`PlayOnDevice` 返回回放后的 `b.Err()`。SVG：`SVGDevice` 实现 `HatchFillDevice`，`SetHatchFill` 以样式/前景/背景/不透明为键在 `patternIDs` 中去重并写入 `<pattern id="wmfHatchN" width="8" height="8" patternUnits="userSpaceOnUse">`（OPAQUE 先铺背景 `<rect>`，再以 `<path>` 描前景瓷砖），`hatchTilePath` 覆盖 HS_HORIZONTAL/VERTICAL/FDIAGONAL/BDIAGONAL/CROSS/DIAGCROSS，未知回退水平；`style` 输出 `fill-rule`（evenodd/nonzero）、`stroke-width`、`stroke-linecap`（butt/round/square）、`stroke-linejoin`（miter/round/bevel）与非空 `stroke-dasharray`；`Bytes("svg")` 先输出 `<defs>` 中的全部 pattern 再输出 `<g transform>` 内图元；`SetFillRGB` 清除当前 `hatchRef` 使阴影后的实心画刷恢复纯色填充；`BeginPage` 清空 pattern 缓存。
+- 新增测试与样本：新增 `p3_core_test.go`（`runP3Suite`，14 个一级子套件：P3Helpers、P3BrushPenHelpers、P3PolygonFill、P3PolygonSVG、P3PenWidth、P3PenStyles、P3PenCapsJoins、P3Hatch、P3BrushDefaults、P3Geometry、P3PixelPatBlt、P3MappingState、P3DeviceErrors、P3SamplesRender；覆盖凸/凹/自交星形/洞/重叠子多边形在 ALTERNATE 与 WINDING 下的光栅结果、SVG 的 fill-rule/描边属性与子路径、虚线/端帽/连接、阴影全部样式与背景模式、默认实心画刷回退、椭圆/圆角/弧/弦/扇形、像素与 PATBLT、映射与 Save/RestoreDC 下的绘制、设备能力错误与三份样本渲染；实测 P3 子树 186 个 `--- PASS` 子测试节点（含父节点共 187 行）、0 FAIL），由 `wmf_test.go` 的 `TestNewWMFTestdata` 在 `runP2CoreSuite` 之后调用 `runP3Suite(t)`；`p2_core_test.go` 更新 `p2ObjectPenStyle` 与 `p2Sample2Doorvan` 期待为保留原始 `Width.X`；`TestNewWMFTestdata` 整棵子树实测 368 个 `--- PASS`、0 FAIL；未新增样本文件，继续使用 `testdata` 三份样本。
+- 覆盖矩阵状态变化：`docs/WMF-COVERAGE.json`、`docs/WMF-COVERAGE.md`、`docs/WMF-SPEC-TRACEABILITY.md` 与 `coverage_test.go` 仅同步 parser 行号（`wmf.go` 行号整体 -1，`eofBasis` 更新为 `wmf.go:2461`）；70 常量 / 49 注册 parser / 73 记录页 / 242 目录节点 / 374 字段 / 87 规则 / 149 knownGaps（P3 30 条）/ 13 globalGaps、状态与后端分布、11 个登记测试保持不变；P3 相关记录的 `gaps` 文案与 `backend` 评级仍是旧实现描述，需在后续单独同步。
+- 测试命令和真实结果：`gofmt -l p3_core_test.go p3_path.go p3_pen.go` 空输出，全部 22 个 `.go` 文件 LF 规范化后与 `gofmt` 输出一致；`gofmt -l .` 在 CRLF 工作区仅列出 19 个既有 CRLF 跟踪文件（非本次引入）；`go vet ./...` 通过（exit 0）；`go test ./... -count=1` 通过（`ok github.com/jilieryuyi/go-wmf 0.422s`）；`go test ./... -count=1 -run TestNewWMFTestdata/P3 -v` 186 个子测试节点（含父节点共 187 个 `--- PASS` 输出行）、0 FAIL；`go test ./... -count=1 -run TestNewWMFTestdata -v` 368 个 `--- PASS`、0 FAIL；`go test ./... -count=1 -run TestCoverage -v` 12 项 PASS。
+- 未解决差异：PS_USERSTYLE 无用户虚线数组、PS_INSIDEFRAME 等仍按实线描边；BS_PATTERN/BS_DIBPATTERN*/BS_INDEXED/未知样式回退默认实心黑刷，`META_CREATEPATTERNBRUSH`、`META_DIBCREATEPATTERNBRUSH` 尚未注册（属 P6）；BS_HATCHED 在不支持 `HatchFillDevice` 的设备上返回显式错误而不降级；Raster 无抗锯齿，圆帽/圆角/连接回退为 4 的倍数顶点正多边形（如 r=5 为 24 边形）；SVG 以贝塞尔近似椭圆与圆角矩形，`<pattern>` 8x8 瓷砖与 Raster 8x8 像素相位对应，但矢量描边与像素覆盖存在近似差异；ROP2/ROP3、拉伸模式、调色板与字距未参与 P3 绘制（属 P6/P5），`PATBLT` 仅 BLACKNESS/WHITENESS/PATCOPY 三路，`SETPIXEL` 使用 `draw.Over` 无 ROP；Region/Clip 尚未实现，Raster/SVG 图元仍未剪裁（属 P4）；`isFrameRect` 兼容特例保留；Raster 与 `RenderBackend` 的 `drawLine` 当前点更新顺序不同，`polyline` 不更新当前点；SVG `drawRoundRect` 对退化宽高未跳过而 Raster 跳过，`SVGDevice.BeginPage` 不重置线型/变换/元素；`META_POLYGON`/`META_POLYLINE` 等解析点数上限未扩展；覆盖矩阵 P3 记录级 `gaps`/`backend` 文案待同步；149 knownGaps / 13 globalGaps 仍跟踪。
+- 下一批最高优先级任务：P4 Region 与 Clip（实现 `META_CREATEREGION`、`META_SELECTCLIPREGION`、`META_INTERSECTCLIPRECT`、`META_EXCLUDECLIPRECT`、`META_OFFSETCLIPRGN`、`META_SETCLIPRGN`、`META_FILLREGION`、`META_FRAMEREGION`、`META_INVERTREGION`、`META_PAINTREGION`、`META_FLOODFILL`/`META_EXTFLOODFILL`，从单矩形剪裁升级为区域几何，并让 Raster/SVG 的几何、文本与位图一致遵守剪裁）。
+
 ## 10. 规范参考
 
 - [MS-WMF: Windows Metafile Format](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/)

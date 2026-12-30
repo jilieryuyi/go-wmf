@@ -1517,8 +1517,7 @@ func (w *WMF) parseMETA_CREATEPENINDIRECT_Record() (Record, error) {
 		return nil, err
 	}
 
-	record.Pen.Width.X = int16(math.Max(1, float64(record.Pen.Width.X)))
-
+	// P3：保留原始 Width.X（<=0 时由后端解释为 1 设备单位的发丝线），不再强制 clamp 到 1。
 	if !w.scan {
 		w.addObj(record)
 		w.dc.pen = record.Pen

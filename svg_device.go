@@ -19,6 +19,10 @@ type SVGDevice struct {
 	lineWidth         float64
 	lineCap, lineJoin int
 	dash              []float64
+	hatchRef          string
+	patterns          strings.Builder
+	patternIDs        map[string]string
+	patternSeq        int
 	path              strings.Builder
 	elements          strings.Builder
 	transform         string
@@ -37,12 +41,69 @@ func (d *SVGDevice) BeginPage(w, h, dpi float64) {
 	d.fill = color.RGBA{0, 0, 0, 255}
 	d.stroke = color.RGBA{0, 0, 0, 255}
 	d.lineWidth = 1
+	d.hatchRef = ""
+	d.patterns.Reset()
+	d.patternIDs = nil
+	d.patternSeq = 0
 }
 func (d *SVGDevice) EndPage() { d.ended = true }
 func (d *SVGDevice) Concat(a, b, c, e, f, g float64) {
 	d.transform += fmt.Sprintf(" matrix(%g %g %g %g %g %g)", a, b, c, e, f, g)
 }
-func (d *SVGDevice) SetFillRGB(r, g, b float64)   { d.fill = rgb(r, g, b) }
+func (d *SVGDevice) SetFillRGB(r, g, b float64) {
+	d.fill = rgb(r, g, b)
+	d.hatchRef = ""
+}
+
+// SetHatchFill implements HatchFillDevice with native SVG <pattern> fills.
+// The 8x8 tile is anchored at the device origin and uses foreground/background
+// colours supplied by the caller.
+func (d *SVGDevice) SetHatchFill(hatch uint16, fg, bg color.RGBA, opaque bool) {
+	style := p3HatchStyle(hatch)
+	key := fmt.Sprintf("%d|%02x%02x%02x|%02x%02x%02x|%t", style, fg.R, fg.G, fg.B, bg.R, bg.G, bg.B, opaque)
+	if id, ok := d.patternIDs[key]; ok {
+		d.hatchRef = "url(#" + id + ")"
+		return
+	}
+	id := fmt.Sprintf("wmfHatch%d", d.patternSeq)
+	d.patternSeq++
+	if d.patternIDs == nil {
+		d.patternIDs = make(map[string]string)
+	}
+	d.patternIDs[key] = id
+	fmt.Fprintf(&d.patterns, "<pattern id=\"%s\" width=\"8\" height=\"8\" patternUnits=\"userSpaceOnUse\">", id)
+	if opaque {
+		fmt.Fprintf(&d.patterns, "<rect width=\"8\" height=\"8\" fill=\"%s\"/>", hex(bg))
+	}
+	fmt.Fprintf(&d.patterns, "<path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"1\"/>", hatchTilePath(style), hex(fg))
+	d.patterns.WriteString("</pattern>")
+	d.hatchRef = "url(#" + id + ")"
+}
+
+// hatchTilePath returns the 8x8 tile geometry of a hatch style. Lines pass
+// through pixel centres so the vector tile matches p3HatchHit.
+func hatchTilePath(style uint16) string {
+	const (
+		horizontal = "M0 0.5 H8 "
+		vertical   = "M0.5 0 V8 "
+		down       = "M0 0 L8 8 "
+		up         = "M0 1 L1 0 M1 8 L8 1 "
+	)
+	switch style {
+	case HS_VERTICAL:
+		return vertical
+	case HS_FDIAGONAL:
+		return down
+	case HS_BDIAGONAL:
+		return up
+	case HS_CROSS:
+		return horizontal + vertical
+	case HS_DIAGCROSS:
+		return down + up
+	default:
+		return horizontal
+	}
+}
 func (d *SVGDevice) SetStrokeRGB(r, g, b float64) { d.stroke = rgb(r, g, b) }
 func rgb(r, g, b float64) color.RGBA {
 	clamp := func(v float64) uint8 {
@@ -72,7 +133,11 @@ func (d *SVGDevice) Rect(x, y, w, h float64) {
 func (d *SVGDevice) style(fill, stroke bool, evenOdd bool) string {
 	var s strings.Builder
 	if fill {
-		fmt.Fprintf(&s, " fill=\"%s\" fill-rule=\"%s\"", hex(d.fill), map[bool]string{true: "evenodd", false: "nonzero"}[evenOdd])
+		fillValue := hex(d.fill)
+		if d.hatchRef != "" {
+			fillValue = d.hatchRef
+		}
+		fmt.Fprintf(&s, " fill=\"%s\" fill-rule=\"%s\"", fillValue, map[bool]string{true: "evenodd", false: "nonzero"}[evenOdd])
 	} else {
 		s.WriteString(" fill=\"none\"")
 	}
@@ -137,6 +202,11 @@ func (d *SVGDevice) Bytes(format string) ([]byte, error) {
 	}
 	var out bytes.Buffer
 	fmt.Fprintf(&out, "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"%g\" height=\"%g\" viewBox=\"0 0 %g %g\">", d.width, d.height, d.width, d.height)
+	if d.patterns.Len() > 0 {
+		out.WriteString("<defs>")
+		out.WriteString(d.patterns.String())
+		out.WriteString("</defs>")
+	}
 	// WMF playback coordinates are Y-up after its device transform; map them to SVG's Y-down space.
 	fmt.Fprintf(&out, "<g transform=\"translate(0 %g) scale(1 -1)\">", d.height)
 	out.WriteString(d.elements.String())
@@ -157,3 +227,4 @@ func xmlEscape(s string) string {
 
 var _ RenderDevice = (*SVGDevice)(nil)
 var _ StyledTextDevice = (*SVGDevice)(nil)
+var _ HatchFillDevice = (*SVGDevice)(nil)

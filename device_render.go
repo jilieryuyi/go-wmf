@@ -1,6 +1,7 @@
 package wmf
 
 import (
+	"errors"
 	"image/color"
 	"math"
 )
@@ -14,6 +15,7 @@ type RenderBackend struct {
 	pageW, pageH float64
 	result       []byte
 	skipBeginEnd bool // embed into an already-open page
+	err          error
 }
 
 // RenderOption configures a RenderBackend.
@@ -50,6 +52,17 @@ func NewSVGBackend(opts ...RenderOption) *RenderBackend {
 
 // Bytes returns SVG (or other format) bytes after playback when own==true.
 func (b *RenderBackend) Bytes() []byte { return b.result }
+
+// Err returns the first semantic error that could not be expressed by the
+// underlying RenderDevice (for example a hatched fill on a device without
+// HatchFillDevice support).
+func (b *RenderBackend) Err() error { return b.err }
+
+func (b *RenderBackend) fail(err error) {
+	if err != nil && b.err == nil {
+		b.err = err
+	}
+}
 
 func (b *RenderBackend) SetMaxWidth(w float64)  { b.maxW = w }
 func (b *RenderBackend) SetMaxHeight(h float64) { b.maxH = h }
@@ -135,59 +148,59 @@ func (b *RenderBackend) deviceEnd() {
 	}
 }
 
+// applyPen configures the stroke state from the DC pen. It returns false for
+// PS_NULL (and other pens that draw nothing). Width.X <= 0 yields a one-unit
+// cosmetic hairline; positive widths are scaled by the canvas fit factor.
 func (b *RenderBackend) applyPen(w *WMF) bool {
-	if w.dc.pen.PenStyle&PS_STYLE_MASK == PS_NULL {
+	if !p3PenVisible(w.dc.pen.PenStyle) {
+		return false
+	}
+	lw := p3PenWidth(w, &w.dc)
+	if lw <= 0 {
 		return false
 	}
 	c := w.dc.pen.ColorRef
 	b.dev.SetStrokeRGB(float64(c.Red)/255, float64(c.Green)/255, float64(c.Blue)/255)
-	lw := float64(w.dc.pen.Width.X)
-	if lw < 1 {
-		lw = 1
-	}
 	b.dev.SetLineWidth(lw)
-	switch w.dc.pen.PenStyle & PS_ENDCAP_MASK {
-	case PS_ENDCAP_ROUND:
-		b.dev.SetLineCap(1)
-	case PS_ENDCAP_SQUARE:
-		b.dev.SetLineCap(2)
-	default:
-		b.dev.SetLineCap(0)
-	}
-	switch w.dc.pen.PenStyle & PS_JOIN_MASK {
-	case PS_JOIN_ROUND:
-		b.dev.SetLineJoin(1)
-	case PS_JOIN_BEVEL:
-		b.dev.SetLineJoin(2)
-	default:
-		b.dev.SetLineJoin(0)
-	}
-	pw := int(lw)
-	if pw < 1 {
-		pw = 1
-	}
-	switch w.dc.pen.PenStyle & PS_STYLE_MASK {
-	case PS_DASH:
-		b.dev.SetDash([]float64{float64(pw * 10), float64(pw * 10)}, 0)
-	case PS_DOT, PS_ALTERNATE:
-		b.dev.SetDash([]float64{float64(pw), float64(pw * 2)}, 0)
-	case PS_DASHDOT:
-		b.dev.SetDash([]float64{float64(pw * 10), float64(pw * 2), float64(pw), float64(pw * 2)}, 0)
-	case PS_DASHDOTDOT:
-		b.dev.SetDash([]float64{float64(pw * 10), float64(pw * 2), float64(pw), float64(pw * 2), float64(pw), float64(pw * 2)}, 0)
-	default:
+	b.dev.SetLineCap(p3LineCapCode(w.dc.pen.PenStyle))
+	b.dev.SetLineJoin(p3LineJoinCode(w.dc.pen.PenStyle))
+	if dash := p3PenDashPattern(w.dc.pen.PenStyle, lw); len(dash) > 0 {
+		b.dev.SetDash(dash, 0)
+	} else {
 		b.dev.SetDash(nil, 0)
 	}
 	return true
 }
 
+// applyBrush configures the fill state from the DC brush and reports whether
+// a fill must be painted. BS_SOLID uses the brush colour, BS_HATCHED is handed
+// to devices implementing HatchFillDevice (otherwise an explicit error is
+// recorded), and BS_PATTERN/BS_DIBPATTERN/unknown styles fall back to a default
+// solid black brush. BS_NULL paints nothing.
 func (b *RenderBackend) applyBrush(w *WMF) bool {
-	if w.dc.brush.BrushStyle == BS_NULL {
+	switch p3ClassifyBrush(w.dc.brush.BrushStyle) {
+	case p3BrushNone:
 		return false
+	case p3BrushSolid:
+		c := w.dc.brush.ColorRef
+		b.dev.SetFillRGB(float64(c.Red)/255, float64(c.Green)/255, float64(c.Blue)/255)
+		return true
+	case p3BrushHatch:
+		hd, ok := b.dev.(HatchFillDevice)
+		if !ok {
+			b.fail(errors.New("wmf: BS_HATCHED brush requires a renderer implementing HatchFillDevice; refusing to degrade hatched fill to a solid colour"))
+			return false
+		}
+		r, g, bl := p3BrushForeground(&w.dc)
+		hd.SetHatchFill(w.dc.brush.BrushHatch,
+			color.RGBA{R: r, G: g, B: bl, A: 255},
+			p3BrushBackground(&w.dc),
+			p3BrushOpaque(&w.dc))
+		return true
+	default:
+		b.dev.SetFillRGB(0, 0, 0)
+		return true
 	}
-	c := w.dc.brush.ColorRef
-	b.dev.SetFillRGB(float64(c.Red)/255, float64(c.Green)/255, float64(c.Blue)/255)
-	return true
 }
 
 func (b *RenderBackend) evenOdd(w *WMF) bool {
@@ -217,6 +230,16 @@ func (b *RenderBackend) absRect(w *WMF, left, top, right, bottom int16) (x, y, w
 	x, y = math.Min(x1, x2), math.Min(y1, y2)
 	ww, hh = math.Abs(x2-x1), math.Abs(y2-y1)
 	return
+}
+
+func (b *RenderBackend) addPolyline(w *WMF, pts []p3Point) {
+	if len(pts) == 0 {
+		return
+	}
+	b.dev.MoveTo(pts[0][0], pts[0][1])
+	for _, p := range pts[1:] {
+		b.dev.LineTo(p[0], p[1])
+	}
 }
 
 func (b *RenderBackend) drawEllipse(w *WMF, record META_ELLIPSE_Record) {
@@ -251,6 +274,8 @@ func (b *RenderBackend) drawLine(w *WMF, record META_LINETO_Record) {
 	y1 := w.toAbsoluteY(w.dc.currentY)
 	x2 := w.toAbsoluteX(float64(record.X))
 	y2 := w.toAbsoluteY(float64(record.Y))
+	w.dc.currentX = float64(record.X)
+	w.dc.currentY = float64(record.Y)
 	if !b.applyPen(w) {
 		return
 	}
@@ -266,12 +291,11 @@ func (b *RenderBackend) polyline(w *WMF, record META_POLYLINE_Record) {
 	if !b.applyPen(w) {
 		return
 	}
-	p0 := record.APoints[0]
-	b.dev.MoveTo(w.toAbsoluteX(float64(p0.X)), w.toAbsoluteY(float64(p0.Y)))
-	for i := 1; i < len(record.APoints); i++ {
-		p := record.APoints[i]
-		b.dev.LineTo(w.toAbsoluteX(float64(p.X)), w.toAbsoluteY(float64(p.Y)))
+	pts := make([]p3Point, 0, len(record.APoints))
+	for _, p := range record.APoints {
+		pts = append(pts, p3Point{w.toAbsoluteX(float64(p.X)), w.toAbsoluteY(float64(p.Y))})
 	}
+	b.addPolyline(w, pts)
 	b.dev.Stroke()
 }
 
@@ -279,12 +303,15 @@ func (b *RenderBackend) drawPolygon(w *WMF, record META_POLYGON_Record) {
 	if b.dev == nil || len(record.APoints) < 2 {
 		return
 	}
-	p0 := record.APoints[0]
-	b.dev.MoveTo(w.toAbsoluteX(float64(p0.X)), w.toAbsoluteY(float64(p0.Y)))
-	for i := 1; i < len(record.APoints); i++ {
-		p := record.APoints[i]
-		b.dev.LineTo(w.toAbsoluteX(float64(p.X)), w.toAbsoluteY(float64(p.Y)))
+	pts := make([]p3Point, 0, len(record.APoints))
+	for _, p := range record.APoints {
+		pts = append(pts, p3Point{w.toAbsoluteX(float64(p.X)), w.toAbsoluteY(float64(p.Y))})
 	}
+	ring := p3CleanPoints(pts, true)
+	if len(ring) < 3 {
+		return
+	}
+	b.addPolyline(w, ring)
 	b.dev.ClosePath()
 	b.paintPath(w, true)
 }
@@ -293,15 +320,25 @@ func (b *RenderBackend) drawPolypolygon(w *WMF, record META_POLYPOLYGON_Record) 
 	if b.dev == nil {
 		return
 	}
+	subpaths := 0
 	for _, pts := range record.PolyPolygon.aPoints {
 		if len(pts) < 2 {
 			continue
 		}
-		b.dev.MoveTo(w.toAbsoluteX(float64(pts[0].X)), w.toAbsoluteY(float64(pts[0].Y)))
-		for i := 1; i < len(pts); i++ {
-			b.dev.LineTo(w.toAbsoluteX(float64(pts[i].X)), w.toAbsoluteY(float64(pts[i].Y)))
+		ring := make([]p3Point, 0, len(pts))
+		for _, p := range pts {
+			ring = append(ring, p3Point{w.toAbsoluteX(float64(p.X)), w.toAbsoluteY(float64(p.Y))})
 		}
+		ring = p3CleanPoints(ring, true)
+		if len(ring) < 3 {
+			continue
+		}
+		b.addPolyline(w, ring)
 		b.dev.ClosePath()
+		subpaths++
+	}
+	if subpaths == 0 {
+		return
 	}
 	b.paintPath(w, true)
 }
@@ -351,37 +388,17 @@ func (b *RenderBackend) drawArcPath(w *WMF, left, top, right, bottom, x1, y1, x2
 	if b.dev == nil {
 		return
 	}
-	x, y, ww, hh := b.absRect(w, left, top, right, bottom)
-	if ww < 1 || hh < 1 {
+	g, ok := p3ArcGeometry(w, left, top, right, bottom, x1, y1, x2, y2)
+	if !ok {
 		return
 	}
-	cx, cy := x+ww/2, y+hh/2
-	rx, ry := ww/2, hh/2
-	sx := w.toAbsoluteX(float64(x1))
-	sy := w.toAbsoluteY(float64(y1))
-	ex := w.toAbsoluteX(float64(x2))
-	ey := w.toAbsoluteY(float64(y2))
-	a0 := math.Atan2((sy-cy)/ry, (sx-cx)/rx)
-	a1 := math.Atan2((ey-cy)/ry, (ex-cx)/rx)
-	delta := a1 - a0
-	for delta <= 0 {
-		delta += 2 * math.Pi
-	}
-	steps := int(delta/(math.Pi/24)) + 1
-	if steps < 2 {
-		steps = 2
-	}
-	b.dev.MoveTo(cx+rx*math.Cos(a0), cy+ry*math.Sin(a0))
-	for i := 1; i <= steps; i++ {
-		t := a0 + delta*float64(i)/float64(steps)
-		b.dev.LineTo(cx+rx*math.Cos(t), cy+ry*math.Sin(t))
-	}
+	b.addPolyline(w, g.points())
 	switch kind {
 	case 1: // chord
 		b.dev.ClosePath()
 		b.paintPath(w, true)
 	case 2: // pie
-		b.dev.LineTo(cx, cy)
+		b.dev.LineTo(g.cx, g.cy)
 		b.dev.ClosePath()
 		b.paintPath(w, true)
 	default: // open arc
@@ -414,9 +431,13 @@ func (b *RenderBackend) drawPixel(w *WMF, record META_SETPIXEL_Record) {
 	}
 	x := w.toAbsoluteX(float64(record.X))
 	y := w.toAbsoluteY(float64(record.Y))
+	ext := w.scale
+	if ext < 1 {
+		ext = 1
+	}
 	c := record.ColorRef
 	b.dev.SetFillRGB(float64(c.Red)/255, float64(c.Green)/255, float64(c.Blue)/255)
-	b.dev.Rect(x, y, 1, 1)
+	b.dev.Rect(x, y, ext, ext)
 	b.dev.Fill(false)
 }
 
@@ -426,21 +447,21 @@ func (b *RenderBackend) patBlt(w *WMF, record META_PATBLT_Record) {
 	}
 	x1 := w.toAbsoluteX(float64(record.XLeft))
 	y1 := w.toAbsoluteY(float64(record.YLeft))
-	x2 := w.toAbsoluteX(float64(record.XLeft + record.Width))
-	y2 := w.toAbsoluteY(float64(record.YLeft + record.Height))
+	x2 := w.toAbsoluteX(float64(record.XLeft) + float64(record.Width))
+	y2 := w.toAbsoluteY(float64(record.YLeft) + float64(record.Height))
 	x, y := math.Min(x1, x2), math.Min(y1, y2)
 	ww, hh := math.Abs(x2-x1), math.Abs(y2-y1)
-	var r, g, bl float64
 	switch record.RasterOperation {
 	case ropBLACKNESS:
-		r, g, bl = 0, 0, 0
+		b.dev.SetFillRGB(0, 0, 0)
 	case ropWHITENESS:
-		r, g, bl = 1, 1, 1
+		b.dev.SetFillRGB(1, 1, 1)
 	default:
-		c := w.dc.brush.ColorRef
-		r, g, bl = float64(c.Red)/255, float64(c.Green)/255, float64(c.Blue)/255
+		// The ROP consumes the current brush pattern: BS_NULL paints nothing.
+		if !b.applyBrush(w) {
+			return
+		}
 	}
-	b.dev.SetFillRGB(r, g, bl)
 	b.dev.Rect(x, y, ww, hh)
 	b.dev.Fill(false)
 }
@@ -455,8 +476,8 @@ func (b *RenderBackend) bmpDraw(w *WMF, record META_STRETCHDIB_Record) {
 	}
 	x := w.toAbsoluteX(float64(record.xDst))
 	y := w.toAbsoluteY(float64(record.yDst))
-	x2 := w.toAbsoluteX(float64(record.xDst + record.DestWidth))
-	y2 := w.toAbsoluteY(float64(record.yDst + record.DestHeight))
+	x2 := w.toAbsoluteX(float64(record.xDst) + float64(record.DestWidth))
+	y2 := w.toAbsoluteY(float64(record.yDst) + float64(record.DestHeight))
 	ww, hh := math.Abs(x2-x), math.Abs(y2-y)
 	if x2 < x {
 		x = x2
@@ -521,6 +542,9 @@ func RenderToSVG(data []byte, maxW, maxH float64) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := b.Err(); err != nil {
+		return nil, err
+	}
 	return b.Bytes(), nil
 }
 
@@ -533,5 +557,8 @@ func PlayOnDevice(data []byte, dev RenderDevice, maxW, maxH float64) error {
 	b.skipBeginEnd = true
 	b.own = false
 	_, err := NewWMF(data, WithDevice(b))
-	return err
+	if err != nil {
+		return err
+	}
+	return b.Err()
 }

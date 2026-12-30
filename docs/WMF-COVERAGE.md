@@ -230,7 +230,7 @@
 
 ### 4.2 状态依据与解析备注
 
-- `META_EOF`（2.3.2.1）：常量已声明；parseRecords (wmf.go:2462) 以 record.RecordFunction == META_EOF 直接 break，未注册 parser；未校验 RecordSize==3 与尾随字节。；parseNote: parseRecords 内 `record.RecordFunction == META_EOF` 特判 break
+- `META_EOF`（2.3.2.1）：常量已声明；parseRecords (wmf.go:2461) 以 record.RecordFunction == META_EOF 直接 break，未注册 parser；未校验 RecordSize==3 与尾随字节。；parseNote: parseRecords 内 `record.RecordFunction == META_EOF` 特判 break
 - `META_REALIZEPALETTE`（2.3.5.8）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
 - `META_SETPALENTRIES`（2.3.5.19）：常量已声明但未注册 parser；parseRecords 走通用跳过路径（fmt.Println + readByte），记录正文未解析。
 - `META_SETBKMODE`（2.3.5.15）：已注册 parser parseMETA_SETBKMODE_Record(wmf.go)（wmf.go:403），但字段/语义与后端能力仅部分覆盖；差异见 gaps。

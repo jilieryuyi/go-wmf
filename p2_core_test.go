@@ -1313,13 +1313,13 @@ func p2ObjectPenStyle(t *testing.T) {
 		wantX  int16
 		wantY  int16
 	}{
-		{0, 0, 0, 1, 0},
-		{PS_DASH, -5, -2, 1, -2},
+		{0, 0, 0, 0, 0},
+		{PS_DASH, -5, -2, -5, -2},
 		{PS_DASH, 1, 7, 1, 7},
 		{2, 3, 0, 3, 0},
-		{5, -1, -32768, 1, -32768},
+		{5, -1, -32768, -1, -32768},
 		{0x1101, 2, 32767, 2, 32767},
-		{0xFFFF, -32768, -1, 1, -1},
+		{0xFFFF, -32768, -1, -32768, -1},
 		{0xFFFF, 32767, -5, 32767, -5},
 	} {
 		doc := p2MustParse(t, p1Spec(p2CreatePenRec(tc.style, tc.wx, tc.wy, color)), WithStrict())
@@ -1340,7 +1340,7 @@ func p2ObjectPenStyle(t *testing.T) {
 		}
 	}
 
-	// 重新选择笔对象后 DC 中的画笔与槽位一致（宽度已 clamp、样式原样保留）。
+	// 重新选择笔对象后 DC 中的画笔与槽位一致（P3：Width.X 保留原始值，<=0 由后端按发丝线绘制）。
 	red := ColorRef{Red: 255}
 	green := ColorRef{Green: 255}
 	penA := p2CreatePenRec(0xFFFF, 5, 0, red)
@@ -2084,7 +2084,7 @@ func p2Sample2Doorvan(t *testing.T) {
 		t.Errorf("objects[0] = %T %+v, want BS_NULL brush", doc.objects[0], brush0.LogBrush)
 	}
 	pen1, ok := doc.objects[1].(META_CREATEPENINDIRECT_Record)
-	wantPen := Pen{PenStyle: 5, Width: PointS{X: 1, Y: 0}, ColorRef: ColorRef{Red: 255, Green: 255, Blue: 255}}
+	wantPen := Pen{PenStyle: 5, Width: PointS{X: 0, Y: 0}, ColorRef: ColorRef{Red: 255, Green: 255, Blue: 255}}
 	if !ok || pen1.Pen != wantPen {
 		t.Errorf("objects[1] = %T %+v, want pen %+v", doc.objects[1], pen1.Pen, wantPen)
 	}

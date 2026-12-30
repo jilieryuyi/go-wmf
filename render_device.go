@@ -32,6 +32,14 @@ type RenderDevice interface {
 	Bytes(format string) ([]byte, error)
 }
 
+// HatchFillDevice is an optional extension for renderers that can express
+// BS_HATCHED fills natively (SVG <pattern>). Devices that do not implement it
+// cause RenderBackend to record an explicit error instead of silently changing
+// the hatch fill into a solid colour.
+type HatchFillDevice interface {
+	SetHatchFill(hatch uint16, fg, bg color.RGBA, opaque bool)
+}
+
 // StyledTextDevice is an optional extension for renderers with font styling.
 type StyledTextDevice interface {
 	DrawTextStyled(s string, size float64, fill color.RGBA, font string, bold, italic bool, a, b, c, d, e, f float64)

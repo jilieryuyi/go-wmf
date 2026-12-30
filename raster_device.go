@@ -74,35 +74,78 @@ func (d *RasterDevice) UsesFitScale() bool { return true }
 
 func (d *RasterDevice) deviceEnd() {}
 
-func (d *RasterDevice) drawEllipse(w *WMF, record META_ELLIPSE_Record) {
-	// Approximate with bounding rect fill.
-	x1 := w.toAbsoluteX(float64(record.LeftRect))
-	y1 := w.toAbsoluteY(float64(record.TopRect))
-	x2 := w.toAbsoluteX(float64(record.RightRect))
-	y2 := w.toAbsoluteY(float64(record.BottomRect))
-	d.fillWithBrush(w, x1, y1, x2, y2)
+// absPoints converts record points from logical units to device pixels.
+func (d *RasterDevice) absPoints(w *WMF, pts []PointS) []p3Point {
+	out := make([]p3Point, len(pts))
+	for i, p := range pts {
+		out[i] = p3Point{w.toAbsoluteX(float64(p.X)), w.toAbsoluteY(float64(p.Y))}
+	}
+	return out
 }
 
-// fillWithBrush fills a rect with the current brush, honouring BS_NULL (hollow).
-//
-// GDI's default brush is BS_NULL, and plenty of WMFs paint a canvas-sized
-// META_RECTANGLE purely to "do nothing" (or to get a border only). Filling such
-// a rectangle with brushColor() �?which falls back to solid black �?turns the
-// whole picture black. That is exactly what happened with the decorative
-// banners embedded in xls files.
-func (d *RasterDevice) fillWithBrush(w *WMF, x1, y1, x2, y2 float64) {
-	if w.dc.brush.BrushStyle == BS_NULL {
+func p3FloatPoints(pts []p3Point) [][2]float64 {
+	out := make([][2]float64, len(pts))
+	for i, p := range pts {
+		out[i] = [2]float64{p[0], p[1]}
+	}
+	return out
+}
+
+// fillRings fills a path made of one or more closed rings with the current
+// brush. It honours BS_NULL, BS_SOLID, BS_HATCHED (foreground/background and
+// OPAQUE/TRANSPARENT) and the DC fill rule (ALTERNATE / WINDING).
+func (d *RasterDevice) fillRings(w *WMF, rings [][]p3Point, evenOdd bool) {
+	if d.img == nil {
 		return
 	}
-	d.fillRect(x1, y1, x2, y2, w.dc.brushColor())
+	paint, ok := p3RasterPaint(&w.dc)
+	if !ok {
+		return
+	}
+	polys := make([][][2]float64, 0, len(rings))
+	for _, ring := range rings {
+		if len(ring) < 3 {
+			continue
+		}
+		polys = append(polys, p3FloatPoints(ring))
+	}
+	if len(polys) == 0 {
+		return
+	}
+	d.fillPolygons(w, polys, paint, evenOdd)
+}
+
+func (d *RasterDevice) ellipseRing(w *WMF, left, top, right, bottom int16) []p3Point {
+	x1 := w.toAbsoluteX(float64(left))
+	y1 := w.toAbsoluteY(float64(top))
+	x2 := w.toAbsoluteX(float64(right))
+	y2 := w.toAbsoluteY(float64(bottom))
+	x, y := math.Min(x1, x2), math.Min(y1, y2)
+	ww, hh := math.Abs(x2-x1), math.Abs(y2-y1)
+	if ww < 1 || hh < 1 {
+		return nil
+	}
+	return p3EllipsePoints(x+ww/2, y+hh/2, ww/2, hh/2)
+}
+
+func (d *RasterDevice) drawEllipse(w *WMF, record META_ELLIPSE_Record) {
+	if d.img == nil {
+		return
+	}
+	ring := p3CleanPoints(d.ellipseRing(w, record.LeftRect, record.TopRect, record.RightRect, record.BottomRect), true)
+	if len(ring) < 3 {
+		return
+	}
+	d.fillRings(w, [][]p3Point{ring}, p3PolygonEvenOdd(&w.dc))
+	d.strokePath(w, ring, true)
 }
 
 func (d *RasterDevice) drawLine(w *WMF, record META_LINETO_Record) {
-	x1 := w.toAbsoluteX(float64(w.dc.currentX))
-	y1 := w.toAbsoluteY(float64(w.dc.currentY))
+	x1 := w.toAbsoluteX(w.dc.currentX)
+	y1 := w.toAbsoluteY(w.dc.currentY)
 	x2 := w.toAbsoluteX(float64(record.X))
 	y2 := w.toAbsoluteY(float64(record.Y))
-	d.strokeLine(x1, y1, x2, y2, w.dc.penColor(), w.dc.penWidth())
+	d.strokePath(w, []p3Point{{x1, y1}, {x2, y2}}, false)
 	w.dc.currentX = float64(record.X)
 	w.dc.currentY = float64(record.Y)
 }
@@ -111,72 +154,57 @@ func (d *RasterDevice) polyline(w *WMF, record META_POLYLINE_Record) {
 	if len(record.APoints) < 2 {
 		return
 	}
-	pc := w.dc.penColor()
-	pw := w.dc.penWidth()
-	for i := 1; i < len(record.APoints); i++ {
-		x1 := w.toAbsoluteX(float64(record.APoints[i-1].X))
-		y1 := w.toAbsoluteY(float64(record.APoints[i-1].Y))
-		x2 := w.toAbsoluteX(float64(record.APoints[i].X))
-		y2 := w.toAbsoluteY(float64(record.APoints[i].Y))
-		d.strokeLine(x1, y1, x2, y2, pc, pw)
-	}
+	d.strokePath(w, d.absPoints(w, record.APoints), false)
 }
 
 func (d *RasterDevice) drawPolygon(w *WMF, record META_POLYGON_Record) {
 	if len(record.APoints) < 3 {
 		return
 	}
-	if w.dc.brush.BrushStyle == BS_NULL {
+	ring := p3CleanPoints(d.absPoints(w, record.APoints), true)
+	if len(ring) < 3 {
 		return
 	}
-	d.fillPolygons(w, [][][2]float64{d.absPoints(w, record.APoints)}, w.dc.brushColor(), w.dc.polyfillmode != WINDING)
+	d.fillRings(w, [][]p3Point{ring}, p3PolygonEvenOdd(&w.dc))
+	d.strokePath(w, ring, true)
 }
 
 func (d *RasterDevice) drawPolypolygon(w *WMF, record META_POLYPOLYGON_Record) {
-	if w.dc.brush.BrushStyle == BS_NULL {
-		return
-	}
-	polys := make([][][2]float64, 0, len(record.PolyPolygon.aPoints))
+	var rings [][]p3Point
 	for _, pts := range record.PolyPolygon.aPoints {
 		if len(pts) < 3 {
 			continue
 		}
-		polys = append(polys, d.absPoints(w, pts))
+		ring := p3CleanPoints(d.absPoints(w, pts), true)
+		if len(ring) < 3 {
+			continue
+		}
+		rings = append(rings, ring)
 	}
-	if len(polys) == 0 {
+	if len(rings) == 0 {
 		return
 	}
 	// All sub-polygons of one META_POLYPOLYGON form a single path: in ALTERNATE
 	// (even-odd) mode overlapping sub-polygons must cancel out, not union.
-	d.fillPolygons(w, polys, w.dc.brushColor(), w.dc.polyfillmode != WINDING)
-}
-
-// absPoints converts record points from logical units to device pixels.
-func (d *RasterDevice) absPoints(w *WMF, pts []PointS) [][2]float64 {
-	out := make([][2]float64, len(pts))
-	for i, p := range pts {
-		out[i] = [2]float64{w.toAbsoluteX(float64(p.X)), w.toAbsoluteY(float64(p.Y))}
+	d.fillRings(w, rings, p3PolygonEvenOdd(&w.dc))
+	for _, ring := range rings {
+		d.strokePath(w, ring, true)
 	}
-	return out
 }
 
-// fillPolygons rasterises a path made of one or more closed sub-polygons using a
-// scanline fill, honouring the GDI fill-rule (ALTERNATE = even-odd, WINDING =
-// nonzero).
-//
-// The previous implementation filled a triangle fan from the first vertex, which
-// is only correct for convex polygons. The decorative banners here are flattened
-// EPS: every "stroke" is emitted as a concave outline band, so a fan fill turned
-// the thin outlines of the dice / snowflake into solid blobs. It also filled each
-// META_POLYPOLYGON sub-polygon separately with Over, so even-odd cancellation
-// between overlapping sub-polygons never happened.
-func (d *RasterDevice) fillPolygons(w *WMF, polys [][][2]float64, c color.RGBA, evenOdd bool) {
+// fillPolygons rasterises one or more closed sub-polygons with a scanline fill
+// at pixel centres, honouring the fill rule (even-odd or nonzero) and an
+// arbitrary paint (solid colour or 8x8 hatch pattern).
+func (d *RasterDevice) fillPolygons(w *WMF, polys [][][2]float64, paint p3Paint, evenOdd bool) {
 	if d.img == nil {
 		return
 	}
 	b := d.img.Bounds()
 	minY, maxY := math.Inf(1), math.Inf(-1)
 	for _, poly := range polys {
+		if len(poly) < 3 {
+			continue
+		}
 		for _, p := range poly {
 			if p[1] < minY {
 				minY = p[1]
@@ -207,6 +235,9 @@ func (d *RasterDevice) fillPolygons(w *WMF, polys [][][2]float64, c color.RGBA, 
 		xs = xs[:0]
 		for _, poly := range polys {
 			n := len(poly)
+			if n < 3 {
+				continue
+			}
 			for i := 0; i < n; i++ {
 				a := poly[i]
 				bb := poly[(i+1)%n]
@@ -235,7 +266,7 @@ func (d *RasterDevice) fillPolygons(w *WMF, polys [][][2]float64, c color.RGBA, 
 		sort.Slice(xs, func(i, j int) bool { return xs[i].x < xs[j].x })
 		if evenOdd {
 			for i := 0; i+1 < len(xs); i += 2 {
-				d.fillSpan(y, xs[i].x, xs[i+1].x, c, b)
+				d.fillSpan(y, xs[i].x, xs[i+1].x, paint, b)
 			}
 			continue
 		}
@@ -243,14 +274,14 @@ func (d *RasterDevice) fillPolygons(w *WMF, polys [][][2]float64, c color.RGBA, 
 		for i := 0; i+1 < len(xs); i++ {
 			wind += xs[i].dir
 			if wind != 0 {
-				d.fillSpan(y, xs[i].x, xs[i+1].x, c, b)
+				d.fillSpan(y, xs[i].x, xs[i+1].x, paint, b)
 			}
 		}
 	}
 }
 
-// fillSpan fills pixels whose centre lies in [xa, xb) on row y.
-func (d *RasterDevice) fillSpan(y int, xa, xb float64, c color.RGBA, b image.Rectangle) {
+// fillSpan paints pixels whose centre lies in [xa, xb) on row y.
+func (d *RasterDevice) fillSpan(y int, xa, xb float64, paint p3Paint, b image.Rectangle) {
 	if xb <= xa {
 		return
 	}
@@ -263,11 +294,47 @@ func (d *RasterDevice) fillSpan(y int, xa, xb float64, c color.RGBA, b image.Rec
 		to = b.Max.X - 1
 	}
 	for x := from; x <= to; x++ {
-		d.img.SetRGBA(x, y, c)
+		if c, ok := paint.pixel(x, y); ok {
+			d.img.SetRGBA(x, y, c)
+		}
+	}
+}
+
+// blitRect paints an axis-aligned device rectangle with paint.
+func (d *RasterDevice) blitRect(x0, y0, x1, y1 float64, paint p3Paint) {
+	if d.img == nil || x1 <= x0 || y1 <= y0 {
+		return
+	}
+	b := d.img.Bounds()
+	px0 := int(math.Ceil(x0 - 0.5))
+	px1 := int(math.Ceil(x1-0.5)) - 1
+	py0 := int(math.Ceil(y0 - 0.5))
+	py1 := int(math.Ceil(y1-0.5)) - 1
+	if px0 < b.Min.X {
+		px0 = b.Min.X
+	}
+	if px1 > b.Max.X-1 {
+		px1 = b.Max.X - 1
+	}
+	if py0 < b.Min.Y {
+		py0 = b.Min.Y
+	}
+	if py1 > b.Max.Y-1 {
+		py1 = b.Max.Y - 1
+	}
+	for y := py0; y <= py1; y++ {
+		for x := px0; x <= px1; x++ {
+			if c, ok := paint.pixel(x, y); ok {
+				d.img.SetRGBA(x, y, c)
+			}
+		}
 	}
 }
 
 func (d *RasterDevice) drawRectangle(w *WMF, record META_RECTANGLE_Record) {
+	if d.img == nil {
+		return
+	}
 	x1 := w.toAbsoluteX(float64(record.LeftRect))
 	y1 := w.toAbsoluteY(float64(record.TopRect))
 	x2 := w.toAbsoluteX(float64(record.RightRect))
@@ -279,8 +346,11 @@ func (d *RasterDevice) drawRectangle(w *WMF, record META_RECTANGLE_Record) {
 	if d.isFrameRect(w, x1, y1, x2, y2) {
 		return
 	}
-	d.fillWithBrush(w, x1, y1, x2, y2)
-	d.strokeRect(x1, y1, x2, y2, w.dc.penColor(), w.dc.penWidth())
+	x, y := math.Min(x1, x2), math.Min(y1, y2)
+	ww, hh := math.Abs(x2-x1), math.Abs(y2-y1)
+	ring := p3RectRing(x, y, ww, hh)
+	d.fillRings(w, [][]p3Point{ring}, false)
+	d.strokePath(w, ring, true)
 }
 
 // isFrameRect reports whether the rectangle has a hollow brush and covers the
@@ -298,60 +368,144 @@ func (d *RasterDevice) isFrameRect(w *WMF, x1, y1, x2, y2 float64) bool {
 }
 
 func (d *RasterDevice) drawRoundRect(w *WMF, record META_ROUNDRECT_Record) {
-	// Approximate rounded rect as a filled rect.
-	rec := META_RECTANGLE_Record{
-		LeftRect: record.LeftRect, TopRect: record.TopRect,
-		RightRect: record.RightRect, BottomRect: record.BottomRect,
+	if d.img == nil {
+		return
 	}
-	d.drawRectangle(w, rec)
+	x1 := w.toAbsoluteX(float64(record.LeftRect))
+	y1 := w.toAbsoluteY(float64(record.TopRect))
+	x2 := w.toAbsoluteX(float64(record.RightRect))
+	y2 := w.toAbsoluteY(float64(record.BottomRect))
+	x, y := math.Min(x1, x2), math.Min(y1, y2)
+	ww, hh := math.Abs(x2-x1), math.Abs(y2-y1)
+	if ww < 1 || hh < 1 {
+		return
+	}
+	rx := math.Abs(w.toAbsoluteX(float64(record.Width))-w.toAbsoluteX(0)) / 2
+	ry := math.Abs(w.toAbsoluteY(float64(record.Height))-w.toAbsoluteY(0)) / 2
+	ring := p3CleanPoints(p3EnsureOrientation(p3RoundRectPoints(x, y, ww, hh, rx, ry)), true)
+	if len(ring) < 3 {
+		return
+	}
+	d.fillRings(w, [][]p3Point{ring}, p3PolygonEvenOdd(&w.dc))
+	d.strokePath(w, ring, true)
+}
+
+type p3ArcGeom struct {
+	cx, cy, rx, ry float64
+	a0, delta      float64
+	steps          int
+}
+
+// p3ArcGeometry resolves the bounding ellipse and the counter-clockwise
+// (device space) sweep between two radial endpoints.
+func p3ArcGeometry(w *WMF, left, top, right, bottom, xs, ys, xe, ye int16) (p3ArcGeom, bool) {
+	x1 := w.toAbsoluteX(float64(left))
+	y1 := w.toAbsoluteY(float64(top))
+	x2 := w.toAbsoluteX(float64(right))
+	y2 := w.toAbsoluteY(float64(bottom))
+	x, y := math.Min(x1, x2), math.Min(y1, y2)
+	ww, hh := math.Abs(x2-x1), math.Abs(y2-y1)
+	if ww < 1 || hh < 1 {
+		return p3ArcGeom{}, false
+	}
+	g := p3ArcGeom{cx: x + ww/2, cy: y + hh/2, rx: ww / 2, ry: hh / 2}
+	sx := w.toAbsoluteX(float64(xs))
+	sy := w.toAbsoluteY(float64(ys))
+	ex := w.toAbsoluteX(float64(xe))
+	ey := w.toAbsoluteY(float64(ye))
+	g.a0, g.delta, g.steps = p3ArcSpan(g.cx, g.cy, g.rx, g.ry, sx, sy, ex, ey)
+	return g, true
+}
+
+func (g p3ArcGeom) points() []p3Point {
+	return p3ArcPoints(g.cx, g.cy, g.rx, g.ry, g.a0, g.delta, g.steps)
 }
 
 func (d *RasterDevice) drawArc(w *WMF, record META_ARC_Record) {
-	// Approximate arc with bounding ellipse stroke as line segments (coarse).
-	d.drawEllipse(w, META_ELLIPSE_Record{
-		LeftRect: record.LeftRect, TopRect: record.TopRect,
-		RightRect: record.RightRect, BottomRect: record.BottomRect,
-	})
+	if d.img == nil {
+		return
+	}
+	g, ok := p3ArcGeometry(w, record.LeftRect, record.TopRect, record.RightRect, record.BottomRect,
+		record.XStartArc, record.YStartArc, record.XEndArc, record.YEndArc)
+	if !ok {
+		return
+	}
+	// An open arc is a stroke-only figure: the brush is ignored.
+	d.strokePath(w, g.points(), false)
 }
 
 func (d *RasterDevice) drawChord(w *WMF, record META_CHORD_Record) {
-	d.drawEllipse(w, META_ELLIPSE_Record{
-		LeftRect: record.LeftRect, TopRect: record.TopRect,
-		RightRect: record.RightRect, BottomRect: record.BottomRect,
-	})
+	if d.img == nil {
+		return
+	}
+	g, ok := p3ArcGeometry(w, record.LeftRect, record.TopRect, record.RightRect, record.BottomRect,
+		record.XRadial1, record.YRadial1, record.XRadial2, record.YRadial2)
+	if !ok {
+		return
+	}
+	ring := p3CleanPoints(g.points(), true)
+	if len(ring) < 3 {
+		return
+	}
+	d.fillRings(w, [][]p3Point{ring}, p3PolygonEvenOdd(&w.dc))
+	d.strokePath(w, ring, true)
 }
 
 func (d *RasterDevice) drawPie(w *WMF, record META_PIE_Record) {
-	d.drawEllipse(w, META_ELLIPSE_Record{
-		LeftRect: record.LeftRect, TopRect: record.TopRect,
-		RightRect: record.RightRect, BottomRect: record.BottomRect,
-	})
+	if d.img == nil {
+		return
+	}
+	g, ok := p3ArcGeometry(w, record.LeftRect, record.TopRect, record.RightRect, record.BottomRect,
+		record.XRadial1, record.YRadial1, record.XRadial2, record.YRadial2)
+	if !ok {
+		return
+	}
+	pts := append(g.points(), p3Point{g.cx, g.cy})
+	ring := p3CleanPoints(pts, true)
+	if len(ring) < 3 {
+		return
+	}
+	d.fillRings(w, [][]p3Point{ring}, p3PolygonEvenOdd(&w.dc))
+	d.strokePath(w, ring, true)
 }
 
 func (d *RasterDevice) drawPixel(w *WMF, record META_SETPIXEL_Record) {
+	if d.img == nil {
+		return
+	}
 	x := w.toAbsoluteX(float64(record.X))
 	y := w.toAbsoluteY(float64(record.Y))
-	d.fillRect(x, y, x+1, y+1, colorRefToRGBA(record.ColorRef))
+	ext := w.scale
+	if ext < 1 {
+		ext = 1
+	}
+	d.fillRect(x, y, x+ext, y+ext, colorRefToRGBA(record.ColorRef))
 }
 
 func (d *RasterDevice) patBlt(w *WMF, record META_PATBLT_Record) {
+	if d.img == nil {
+		return
+	}
 	x1 := w.toAbsoluteX(float64(record.XLeft))
 	y1 := w.toAbsoluteY(float64(record.YLeft))
-	x2 := w.toAbsoluteX(float64(record.XLeft + record.Width))
-	y2 := w.toAbsoluteY(float64(record.YLeft + record.Height))
-	c := w.dc.brushColor()
+	x2 := w.toAbsoluteX(float64(record.XLeft) + float64(record.Width))
+	y2 := w.toAbsoluteY(float64(record.YLeft) + float64(record.Height))
+	minX, maxX := math.Min(x1, x2), math.Max(x1, x2)
+	minY, maxY := math.Min(y1, y2), math.Max(y1, y2)
 	switch record.RasterOperation {
 	case ropBLACKNESS:
-		c = color.RGBA{A: 255}
+		d.blitRect(minX, minY, maxX, maxY, p3SolidPaint(color.RGBA{A: 255}))
 	case ropWHITENESS:
-		c = color.RGBA{R: 255, G: 255, B: 255, A: 255}
+		d.blitRect(minX, minY, maxX, maxY, p3SolidPaint(color.RGBA{R: 255, G: 255, B: 255, A: 255}))
 	default:
-		// A hollow brush makes PATBLT a no-op (unless the ROP overrides the brush).
-		if w.dc.brush.BrushStyle == BS_NULL {
+		// PATCOPY (and other ROPs that consume the pattern) paint the current
+		// brush; a BS_NULL brush makes the operation a no-op.
+		paint, ok := p3RasterPaint(&w.dc)
+		if !ok {
 			return
 		}
+		d.blitRect(minX, minY, maxX, maxY, paint)
 	}
-	d.fillRect(x1, y1, x2, y2, c)
 }
 
 func (d *RasterDevice) bmpDraw(w *WMF, record META_STRETCHDIB_Record) {
@@ -428,85 +582,180 @@ func (d *RasterDevice) fillRect(x1, y1, x2, y2 float64, c color.RGBA) {
 	draw.Draw(d.img, r, &image.Uniform{C: c}, image.Point{}, draw.Over)
 }
 
-func (d *RasterDevice) strokeRect(x1, y1, x2, y2 float64, c color.RGBA, w float64) {
-	d.strokeLine(x1, y1, x2, y1, c, w)
-	d.strokeLine(x2, y1, x2, y2, c, w)
-	d.strokeLine(x2, y2, x1, y2, c, w)
-	d.strokeLine(x1, y2, x1, y1, c, w)
-}
-
-func (d *RasterDevice) strokeLine(x1, y1, x2, y2 float64, c color.RGBA, width float64) {
-	if d.img == nil {
+// strokePath draws a polyline (or closed ring) with the current pen. Dashes
+// split the outline into visible runs; each run is expanded into convex
+// coverage primitives (segment quadrilaterals, cap discs / square extensions
+// and join wedges) which are rasterised together with the nonzero rule so the
+// union is painted exactly once, even for BS_HATCHED pens' colours.
+func (d *RasterDevice) strokePath(w *WMF, pts []p3Point, closed bool) {
+	if d.img == nil || len(pts) == 0 {
 		return
 	}
-	if width < 1 {
-		width = 1
+	if !p3PenVisible(w.dc.pen.PenStyle) {
+		return
 	}
-	dx := x2 - x1
-	dy := y2 - y1
-	steps := int(math.Max(math.Abs(dx), math.Abs(dy)))
-	if steps < 1 {
-		steps = 1
+	width := p3PenWidth(w, &w.dc)
+	if width <= 0 {
+		return
+	}
+	clean := p3CleanPoints(pts, closed)
+	if len(clean) < 2 {
+		return
+	}
+	style := w.dc.pen.PenStyle
+	runs := p3DashRuns(clean, closed, p3PenDashPattern(style, width))
+	if len(runs) == 0 {
+		return
+	}
+	c := colorRefToRGBA(w.dc.pen.ColorRef)
+	capCode := p3LineCapCode(style)
+	joinCode := p3LineJoinCode(style)
+	var prims [][][2]float64
+	for _, run := range runs {
+		wrap := closed && len(runs) == 1 && len(run) > 2 && p3SamePoint(run[0], run[len(run)-1])
+		prims = append(prims, p3StrokeRunPrimitives(run, width, capCode, joinCode, wrap)...)
+	}
+	if len(prims) == 0 {
+		return
+	}
+	// 单个 WINDING 通道：所有图元同向，并集区域内每像素只写一次。
+	d.fillPolygons(w, prims, p3SolidPaint(c), false)
+}
+
+// p3StrokeRunPrimitives expands one visible run into positively oriented
+// convex coverage polygons.
+func p3StrokeRunPrimitives(run []p3Point, width float64, capCode, joinCode int, closed bool) [][][2]float64 {
+	pts := p3CleanPoints(run, closed)
+	n := len(pts)
+	// 闭合环至少需要三个不同顶点，否则只是来回一条线段的退化路径，不产生连接。
+	if n < 2 || (closed && n < 3) {
+		return nil
+	}
+	segs := p3Segments(pts, closed)
+	if len(segs) == 0 {
+		return nil
+	}
+	var prims [][][2]float64
+	add := func(poly []p3Point) {
+		if len(poly) < 3 {
+			return
+		}
+		prims = append(prims, p3FloatPoints(p3EnsureOrientation(poly)))
 	}
 	hw := width / 2
-	for i := 0; i <= steps; i++ {
-		t := float64(i) / float64(steps)
-		x := x1 + dx*t
-		y := y1 + dy*t
-		d.fillRect(x-hw, y-hw, x+hw, y+hw, c)
-	}
-}
-
-func (d *RasterDevice) fillTriangle(x1, y1, x2, y2, x3, y3 float64, c color.RGBA) {
-	minX := int(math.Min(x1, math.Min(x2, x3)))
-	maxX := int(math.Max(x1, math.Max(x2, x3)))
-	minY := int(math.Min(y1, math.Min(y2, y3)))
-	maxY := int(math.Max(y1, math.Max(y2, y3)))
-	b := d.img.Bounds()
-	for y := minY; y <= maxY; y++ {
-		if y < b.Min.Y || y >= b.Max.Y {
+	for si, seg := range segs {
+		a, b := seg[0], seg[1]
+		dx, dy := b[0]-a[0], b[1]-a[1]
+		l := math.Hypot(dx, dy)
+		if l < 1e-12 {
 			continue
 		}
-		for x := minX; x <= maxX; x++ {
-			if x < b.Min.X || x >= b.Max.X {
-				continue
+		ux, uy := dx/l, dy/l
+		nx, ny := -uy*hw, ux*hw
+		var extA, extB float64
+		if capCode == 2 && !closed {
+			if si == 0 {
+				extA = hw
 			}
-			if pointInTriangle(float64(x)+0.5, float64(y)+0.5, x1, y1, x2, y2, x3, y3) {
-				d.img.SetRGBA(x, y, c)
+			if si == len(segs)-1 {
+				extB = hw
+			}
+		}
+		a2 := p3Point{a[0] - ux*extA, a[1] - uy*extA}
+		b2 := p3Point{b[0] + ux*extB, b[1] + uy*extB}
+		add([]p3Point{
+			{a2[0] + nx, a2[1] + ny},
+			{b2[0] + nx, b2[1] + ny},
+			{b2[0] - nx, b2[1] - ny},
+			{a2[0] - nx, a2[1] - ny},
+		})
+		if capCode == 1 && !closed {
+			if si == 0 {
+				add(p3CirclePoints(a[0], a[1], hw))
+			}
+			if si == len(segs)-1 {
+				add(p3CirclePoints(b[0], b[1], hw))
 			}
 		}
 	}
+	joinAt := func(prev, cur, next p3Point) {
+		switch joinCode {
+		case 1: // round
+			add(p3CirclePoints(cur[0], cur[1], hw))
+		case 0: // miter
+			if m, ok := p3MiterJoin(prev, cur, next, hw); ok {
+				add(m)
+			} else {
+				add(p3CirclePoints(cur[0], cur[1], hw))
+			}
+		default: // bevel
+			if m, ok := p3BevelJoin(prev, cur, next, hw); ok {
+				add(m)
+			} else {
+				add(p3CirclePoints(cur[0], cur[1], hw))
+			}
+		}
+	}
+	if closed {
+		for i := 0; i < n; i++ {
+			joinAt(pts[(i-1+n)%n], pts[i], pts[(i+1)%n])
+		}
+	} else {
+		for i := 1; i+1 < n; i++ {
+			joinAt(pts[i-1], pts[i], pts[i+1])
+		}
+	}
+	return prims
 }
 
-func pointInTriangle(px, py, x1, y1, x2, y2, x3, y3 float64) bool {
-	sign := func(ax, ay, bx, by, cx, cy float64) float64 {
-		return (px-cx)*(by-cy) - (bx-cx)*(py-cy)
+// p3JoinOuter returns the two outer corners of the stroke rectangles at a
+// bend, the unit directions of both segments and their cross product.
+func p3JoinOuter(prev, cur, next p3Point, hw float64) (p1, p2, u1, u2 p3Point, cross float64, ok bool) {
+	d1x, d1y := cur[0]-prev[0], cur[1]-prev[1]
+	d2x, d2y := next[0]-cur[0], next[1]-cur[1]
+	l1, l2 := math.Hypot(d1x, d1y), math.Hypot(d2x, d2y)
+	if l1 < 1e-12 || l2 < 1e-12 {
+		return
 	}
-	b1 := sign(px, py, x1, y1, x2, y2) < 0
-	b2 := sign(px, py, x2, y2, x3, y3) < 0
-	b3 := sign(px, py, x3, y3, x1, y1) < 0
-	return b1 == b2 && b2 == b3
+	u1 = p3Point{d1x / l1, d1y / l1}
+	u2 = p3Point{d2x / l2, d2y / l2}
+	cross = u1[0]*u2[1] - u1[1]*u2[0]
+	if math.Abs(cross) < 1e-9 {
+		return
+	}
+	s := -1.0
+	if cross < 0 {
+		s = 1.0
+	}
+	// 左法线 (-dy, dx)；外角位于转向的反侧。
+	p1 = p3Point{cur[0] + s*hw*(-u1[1]), cur[1] + s*hw*u1[0]}
+	p2 = p3Point{cur[0] + s*hw*(-u2[1]), cur[1] + s*hw*u2[0]}
+	ok = true
+	return
 }
 
-func (dc *wmfDc) brushColor() color.RGBA {
-	if dc.brush.ColorRef.Red|dc.brush.ColorRef.Green|dc.brush.ColorRef.Blue != 0 {
-		return colorRefToRGBA(dc.brush.ColorRef)
+func p3BevelJoin(prev, cur, next p3Point, hw float64) ([]p3Point, bool) {
+	p1, p2, _, _, _, ok := p3JoinOuter(prev, cur, next, hw)
+	if !ok {
+		return nil, false
 	}
-	if dc.fillColor.Red|dc.fillColor.Green|dc.fillColor.Blue != 0 {
-		return colorRefToRGBA(dc.fillColor)
-	}
-	return color.RGBA{R: 0, G: 0, B: 0, A: 255}
+	return []p3Point{cur, p1, p2}, true
 }
 
-func (dc *wmfDc) penColor() color.RGBA {
-	return colorRefToRGBA(dc.pen.ColorRef)
-}
+const p3MiterLimit = 10.0
 
-func (dc *wmfDc) penWidth() float64 {
-	if dc.pen.Width.X > 0 {
-		return float64(dc.pen.Width.X)
+func p3MiterJoin(prev, cur, next p3Point, hw float64) ([]p3Point, bool) {
+	p1, p2, u1, u2, cross, ok := p3JoinOuter(prev, cur, next, hw)
+	if !ok {
+		return nil, false
 	}
-	return 1
+	rx, ry := p2[0]-p1[0], p2[1]-p1[1]
+	t := (rx*u2[1] - ry*u2[0]) / cross
+	m := p3Point{p1[0] + t*u1[0], p1[1] + t*u1[1]}
+	if math.Hypot(m[0]-cur[0], m[1]-cur[1]) > hw*p3MiterLimit {
+		return nil, false
+	}
+	return []p3Point{cur, p1, m, p2}, true
 }
 
 func colorRefToRGBA(c ColorRef) color.RGBA {
